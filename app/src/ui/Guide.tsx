@@ -2,14 +2,24 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { directionLinks, mapEmbedUrl, parseLocation } from '../domain/places';
 import type { GuideItem, PublicGuide } from '../domain/types';
 import type { Store } from '../data/store';
+import { linkify } from '../domain/text';
 import { useHouse } from '../house';
 import { BackTitle, Field } from './bits';
 
+// Order of the guide; the last one also catches unknown categories.
 export const INFO_CATEGORIES: Record<string, string> = {
-  arrivee: 'Arrivée et départ',
+  arrivee: 'Arrivée et clés',
+  piece_de_vie: 'Pièce de vie et cuisine',
   maison: 'Dans la maison',
+  chambres: 'Chambres',
+  salles_eau: 'Salles de douche',
+  dechets: 'Ordures et tri',
+  exterieur: 'Cave, fournil et jardin',
+  piscine: 'Piscine',
+  depart: 'Avant de partir',
+  contacts: 'Contacts utiles',
+  urgences: 'Urgences',
   pratique: 'Pratique',
-  urgences: 'Urgences et numéros utiles',
 };
 export const RECO_CATEGORIES: Record<string, string> = {
   manger: 'Où manger',
@@ -25,10 +35,14 @@ export function guideUrl(token: string): string {
   return `${window.location.origin}${window.location.pathname}#/livret/${token}`;
 }
 
-/** Turns bare http(s) links in a text into anchors, keeping line breaks. */
+/** Text with tappable links and phone numbers, keeping line breaks. */
 function RichText({ text }: { text: string }) {
-  const parts = text.split(/(https?:\/\/[^\s]+)/g);
-  return <p className="pre">{parts.map((p, i) => (/^https?:\/\//.test(p) ? <a key={i} href={p} target="_blank" rel="noreferrer">{p}</a> : p))}</p>;
+  return (
+    <p className="pre">
+      {linkify(text).map((p, i) => p.kind === 'text' ? p.text
+        : <a key={i} href={p.href} {...(p.kind === 'url' ? { target: '_blank', rel: 'noreferrer' } : {})}>{p.text}</a>)}
+    </p>
+  );
 }
 
 function groups(items: GuideItem[], kind: GuideItem['kind'], cats: Record<string, string>) {
@@ -75,7 +89,12 @@ export function GuideView({ guide }: { guide: PublicGuide }) {
           {infos.map((g) => (
             <div key={g.c} className="guide-group">
               <h3>{g.label}</h3>
-              {g.items.map((i) => <GuideEntry key={i.id} item={i} />)}
+              {g.c === 'depart'
+                ? <ul className="plain checklist">{g.items.map((i) => (
+                    <li key={i.id}><label className="check"><input type="checkbox" />
+                      <span><strong className={i.important ? 'important-text' : ''}>{i.title}</strong>{i.body && <RichText text={i.body} />}</span></label></li>
+                  ))}</ul>
+                : g.items.map((i) => <GuideEntry key={i.id} item={i} />)}
             </div>
           ))}
         </section>
@@ -99,8 +118,8 @@ export function GuideView({ guide }: { guide: PublicGuide }) {
 
 function GuideEntry({ item }: { item: GuideItem }) {
   return (
-    <div className="guide-entry">
-      <strong>{item.title}</strong>
+    <div className={`guide-entry ${item.important ? 'important' : ''}`}>
+      <strong>{item.important && '⚠️ '}{item.title}</strong>
       {item.body && <RichText text={item.body} />}
       {item.url && <a href={item.url} target="_blank" rel="noreferrer" className="small">Plus d’infos ›</a>}
     </div>
@@ -153,7 +172,7 @@ export function GuideEditor() {
         return (
           <section key={kind} className="card">
             <h2>{kind === 'info' ? 'Infos pratiques' : 'Recommandations'}</h2>
-            {kind === 'info' && <p className="hint">Wi-Fi, chauffage, poubelles, numéros utiles… Évitez les codes d’alarme ou de boîte à clés : la page est visible par toute personne qui a le lien.</p>}
+            {kind === 'info' && <p className="hint">Pièce par pièce, consignes de départ, contacts utiles… Les numéros de téléphone deviennent cliquables. Évitez les codes d’alarme ou de boîte à clés : la page est visible par toute personne qui a le lien.</p>}
             <ul className="plain rows">
               {list.map((i) => (
                 <li key={i.id}>
@@ -263,13 +282,14 @@ function ItemForm({ item, kind, count, onDone }: { item: GuideItem | null; kind:
   const [category, setCategory] = useState(item?.category ?? Object.keys(cats)[0]);
   const [body, setBody] = useState(item?.body ?? '');
   const [url, setUrl] = useState(item?.url ?? '');
+  const [important, setImportant] = useState(item?.important ?? false);
   const urlBad = url.trim() !== '' && !/^https?:\/\/\S+$/i.test(url.trim());
 
   const submit = async (ev: FormEvent) => {
     ev.preventDefault();
     if (!title.trim() || urlBad) return;
     const ok = await h.act(() => h.store.saveGuideItem({
-      id: item?.id, kind, category, title: title.trim(), body: body.trim(), url: url.trim(), position: item?.position ?? count + 1,
+      id: item?.id, kind, category, title: title.trim(), body: body.trim(), url: url.trim(), position: item?.position ?? count + 1, important,
     }));
     if (ok) onDone();
   };
@@ -288,6 +308,9 @@ function ItemForm({ item, kind, count, onDone }: { item: GuideItem | null; kind:
       <Field label={kind === 'info' ? 'Explication' : 'Pourquoi on aime'}><textarea rows={4} value={body} onChange={(e) => setBody(e.target.value)} /></Field>
       <Field label="Lien (facultatif)" hint="Site, page Google Maps, horaires…"><input type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://…" /></Field>
       {urlBad && <p className="error">Le lien doit commencer par https://</p>}
+      <label className="check"><input type="checkbox" checked={important} onChange={(e) => setImportant(e.target.checked)} />
+        Important (mis en évidence)</label>
+      {kind === 'info' && category === 'depart' && <p className="hint">« Avant de partir » s’affiche en liste à cocher : une consigne par entrée.</p>}
       <div className="row-buttons">
         <button type="submit" disabled={!title.trim() || urlBad}>Enregistrer</button>
         <button type="button" className="secondary" onClick={onDone}>Annuler</button>

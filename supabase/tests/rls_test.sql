@@ -280,6 +280,7 @@ do $$ begin
   assert public_guide('60000000-0000-0000-0000-000000000002') is null, 'wrong token gives nothing';
   assert (public_guide('60000000-0000-0000-0000-000000000001') ->> 'intro') = 'Bienvenue', 'right token gives the guide';
   assert json_array_length(public_guide('60000000-0000-0000-0000-000000000001') -> 'items') = 2, 'with its items';
+  assert (public_guide('60000000-0000-0000-0000-000000000001') -> 'items' -> 0 ->> 'important') = 'false', 'with the important flag';
   assert (public_guide('60000000-0000-0000-0000-000000000001')::jsonb ? 'share_token') = false, 'token not leaked';
 end $$;
 set role authenticated;

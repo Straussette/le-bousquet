@@ -121,6 +121,7 @@ export interface GuideItem {
   body: string;
   url: string;
   position: number;
+  important?: boolean; // shown highlighted
 }
 
 /** What a guest receives: no share token. */

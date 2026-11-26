@@ -164,3 +164,10 @@ textarea { font: inherit; padding: 12px; border-radius: 10px; border: 1px solid 
   .card { break-inside: avoid; border-color: #ccc; }
   .map { display: none; }
 }
+.guide-entry.important { background: var(--warn-bg); border-radius: 10px; padding: 10px 12px; border-top: 0; margin: 6px 0; }
+.important-text { color: var(--neg); }
+.checklist li { border-top: 1px solid var(--line); }
+.checklist li:first-child { border-top: 0; }
+.checklist .check { align-items: flex-start; }
+.checklist .check input { margin-top: 3px; flex: none; }
+.checklist input:checked + span { opacity: 0.55; text-decoration: line-through; }

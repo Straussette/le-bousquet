@@ -2,6 +2,7 @@
 
 App web de la maison de famille du Bousquet : calendrier des venues, dépenses partagées, soldes. Voir `README.md` et `docs/spec.md`.
 
+- Ne jamais committer de données personnelles de la famille ou de tiers (noms, téléphones, adresses précises, codes) : elles vont dans la base, par l'app ou par un script exécuté hors dépôt. Les données de démo restent génériques.
 - Langue des échanges et des docs : français. Code, identifiants et commits : anglais.
 - Les utilisateurs principaux ne sont pas technophiles : gros caractères, phrases simples, aucun jargon dans l'interface.
 - Lire `docs/spec.md` avant de modifier le comportement ; le mettre à jour dans la même PR.
