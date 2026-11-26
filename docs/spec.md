@@ -66,11 +66,21 @@ Les montants sont gérés en centimes. Les centimes qui restent après la divisi
 - Modifier ou supprimer : l'auteur de la dépense, ou un gestionnaire.
 - Créer ou modifier une clé, ajouter un membre : gestionnaires seulement.
 
+## Papiers (espace des gestionnaires)
+
+Un espace pour la paperasse de la maison : taxe foncière, assurance, factures importantes, contrats et devis, actes de notaire, diagnostics.
+
+- Un papier : un fichier (PDF ou photo, 20 Mo au plus), un nom, une catégorie, une date, une note facultative (n° de contrat, échéance).
+- **Réservé aux gestionnaires** par défaut : eux seuls le voient, l'ajoutent, le modifient ou le suppriment.
+- Un gestionnaire peut le **partager avec toute la famille** (l'attestation d'assurance, par exemple). Les utilisateurs ne voient que les papiers partagés, et l'onglet Papiers n'apparaît pour eux que s'il y en a.
+- Un papier peut être **lié à une dépense** : la facture se retrouve depuis l'écran de la dépense.
+- Rangement par catégorie, du plus récent au plus ancien, avec une recherche dès qu'il y en a plusieurs.
+- Les fichiers sont dans un espace de stockage privé ; on les ouvre par un lien valable dix minutes.
+
 ## Hors version 1 (étapes suivantes)
 
 - Charges récurrentes préréglées (EDF, eau, internet, assurance).
 - Infos et tutos : « Ouvrir la maison », « Fermer la maison » en listes à cocher, infos pratiques.
-- Documents : factures, contrats, devis ; une facture liée à sa dépense.
 - Souvenirs : album photo partagé.
 - Notifications (« Claire arrive vendredi »).
 

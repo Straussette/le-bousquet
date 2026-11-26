@@ -8,6 +8,7 @@ import { canEditExpense, useHouse } from '../house';
 import { BackTitle, Field } from './bits';
 import { CATEGORIES } from './format';
 import { splitLabel } from './Expenses';
+import { LinkedDocuments } from './Documents';
 
 const centsToInput = (c: number) => (c / 100).toFixed(2).replace('.', ',');
 
@@ -59,6 +60,7 @@ export function ExpenseForm() {
         <p className="amount">{formatEuros(existing.amount_cents)}, payé par {h.memberName(existing.paid_by)}</p>
         <p className="muted">{splitLabel(existing, h)}</p>
         {r.ok ? <SharesList shares={r.shares} /> : <p className="error">{r.reason}</p>}
+        <LinkedDocuments expenseId={existing.id} />
         <p className="hint">Seul son auteur ou un gestionnaire peut la modifier.</p>
       </div>
     );
@@ -157,6 +159,7 @@ export function ExpenseForm() {
       {preview && (preview.ok ? <div className="info"><strong>Chacun paie :</strong><SharesList shares={preview.shares} /></div>
         : <p className="error">{preview.reason}</p>)}
 
+      {existing && <LinkedDocuments expenseId={existing.id} />}
       <button className="big" type="submit" disabled={!valid}>Enregistrer</button>
       {existing && <button type="button" className="danger" onClick={remove}>Supprimer cette dépense</button>}
     </form>

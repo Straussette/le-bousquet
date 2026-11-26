@@ -7,5 +7,6 @@ App web de la maison de famille du Bousquet : calendrier des venues, dépenses p
 - Lire `docs/spec.md` avant de modifier le comportement ; le mettre à jour dans la même PR.
 - Montants en centimes entiers ; dates en `YYYY-MM-DD` ; une venue compte les nuits de `arrival` (inclus) à `departure` (exclu).
 - La logique de répartition vit dans `app/src/domain/` en fonctions pures, avec tests Vitest. Les droits sont appliqués par la base (RLS) ; l'interface ne fait que les refléter.
+- Fichiers (papiers) : bucket Storage privé `documents`, chemin `<id du papier>/<nom du fichier>`, règles d'accès calquées sur la table `documents`.
 - Un changement de schéma = une nouvelle migration dans `supabase/migrations/`, plus des tests dans `supabase/tests/rls_test.sql`.
 - Tests : `cd app && npm test && npm run build`, puis `supabase/tests/run.sh`.

@@ -1,7 +1,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import type { Expense, SplitKey } from '../domain/types';
-import type { HouseData, New, Store } from './store';
-import { newId } from './store';
+import type { Expense, HouseDocument, SplitKey } from '../domain/types';
+import type { DocumentMeta, HouseData, New, Store } from './store';
+import { documentPath, newId } from './store';
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
@@ -30,12 +30,13 @@ export class SupabaseStore implements Store {
   constructor(private db: SupabaseClient) {}
 
   async load(): Promise<HouseData> {
-    const [members, stays, keys, expenses, settlements] = await Promise.all([
+    const [members, stays, keys, expenses, settlements, documents] = await Promise.all([
       this.db.from('members').select('id, display_name, role, email, user_id, color').order('created_at'),
       this.db.from('stays').select('*').order('arrival'),
       this.db.from('split_keys').select('*, shares:split_key_shares(member_id, weight)').order('created_at'),
       this.db.from('expenses').select('*, participants:expense_participants(member_id, weight)').order('spent_on', { ascending: false }),
       this.db.from('settlements').select('*').order('paid_on', { ascending: false }),
+      this.db.from('documents').select('*').order('doc_date', { ascending: false }),
     ]);
     const num = <T extends { weight: unknown }>(xs: T[]) => xs.map((x) => ({ ...x, weight: Number(x.weight) }));
     return {
@@ -44,6 +45,7 @@ export class SupabaseStore implements Store {
       keys: (check(keys) as SplitKey[]).map((k) => ({ ...k, shares: num(k.shares) })),
       expenses: (check(expenses) as Expense[]).map((e) => ({ ...e, amount_cents: Number(e.amount_cents), participants: num(e.participants) })),
       settlements: (check(settlements) as { amount_cents: unknown }[]).map((s) => ({ ...s, amount_cents: Number(s.amount_cents) })),
+      documents: (check(documents) as HouseDocument[]).map((d) => ({ ...d, size_bytes: Number(d.size_bytes) })),
     } as HouseData;
   }
 
@@ -85,5 +87,31 @@ export class SupabaseStore implements Store {
   }
   async deleteSettlement(id: string) {
     check(await this.db.from('settlements').delete().eq('id', id));
+  }
+
+  async addDocument(meta: DocumentMeta, file: File) {
+    const id = newId();
+    const path = documentPath(id, file.name);
+    const type = file.type || 'application/octet-stream';
+    check(await this.db.storage.from('documents').upload(path, file, { contentType: type }));
+    const row = { ...meta, id, storage_path: path, file_name: file.name, mime_type: type, size_bytes: file.size, created_by: await this.myMemberId() };
+    const r = await this.db.from('documents').insert(row);
+    if (r.error) {
+      await this.db.storage.from('documents').remove([path]);
+      throw new Error(r.error.message);
+    }
+  }
+  async updateDocument(id: string, meta: DocumentMeta) {
+    check(await this.db.from('documents').update(meta).eq('id', id));
+  }
+  async deleteDocument(doc: HouseDocument) {
+    check(await this.db.storage.from('documents').remove([doc.storage_path]));
+    check(await this.db.from('documents').delete().eq('id', doc.id));
+  }
+  async documentUrl(doc: HouseDocument) {
+    return check(await this.db.storage.from('documents').createSignedUrl(doc.storage_path, 600)).signedUrl;
+  }
+  private async myMemberId(): Promise<string | null> {
+    return check(await this.db.rpc('current_member_id')) as string | null;
   }
 }

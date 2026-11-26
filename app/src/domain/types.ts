@@ -55,3 +55,18 @@ export interface Settlement {
   paid_on: ISODate;
   created_by: string | null;
 }
+
+export interface HouseDocument {
+  id: string;
+  title: string;
+  category: string;
+  doc_date: ISODate;
+  note: string;
+  visibility: 'gestionnaires' | 'tous';
+  expense_id: string | null;
+  storage_path: string;
+  file_name: string;
+  mime_type: string;
+  size_bytes: number;
+  created_by: string | null;
+}

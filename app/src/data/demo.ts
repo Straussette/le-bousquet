@@ -1,6 +1,7 @@
 import { addDays, monthOf, todayISO } from '../domain/dates';
-import type { HouseData, New, Store } from './store';
-import { newId } from './store';
+import type { HouseDocument } from '../domain/types';
+import type { DocumentMeta, HouseData, New, Store } from './store';
+import { documentPath, newId } from './store';
 
 const STORAGE = 'le-bousquet-demo-v1';
 
@@ -41,8 +42,17 @@ function seed(): HouseData {
         participants: [{ member_id: 'lea', weight: 1 }, { member_id: 'claire', weight: 1 }], created_by: 'lea' },
     ],
     settlements: [],
+    documents: [
+      { id: 'd1', title: 'Avis de taxe foncière', category: 'impots', doc_date: addDays(month, 1), note: '', visibility: 'gestionnaires',
+        expense_id: 'e1', storage_path: 'd1/exemple.txt', file_name: 'exemple.txt', mime_type: 'text/plain', size_bytes: 0, created_by: 'pierre' },
+      { id: 'd2', title: 'Attestation d’assurance habitation', category: 'assurance', doc_date: addDays(month, -40), note: 'Contrat MAIF n° 123', visibility: 'tous',
+        expense_id: null, storage_path: 'd2/exemple.txt', file_name: 'exemple.txt', mime_type: 'text/plain', size_bytes: 0, created_by: 'anne' },
+    ],
   };
 }
+
+// Demo files are kept in memory only: they disappear when the page reloads.
+const demoFiles = new Map<string, Blob>();
 
 /** In-browser store with sample data, to try the app without Supabase. Everyone can do everything. */
 export class DemoStore implements Store {
@@ -58,6 +68,7 @@ export class DemoStore implements Store {
       saved = null;
     }
     this.data = saved ?? seed();
+    this.data.documents ??= [];
   }
 
   reset() {
@@ -113,5 +124,27 @@ export class DemoStore implements Store {
   async deleteSettlement(id: string) {
     this.data.settlements = this.data.settlements.filter((s) => s.id !== id);
     this.persist();
+  }
+  async addDocument(meta: DocumentMeta, file: File) {
+    const id = newId();
+    const storage_path = documentPath(id, file.name);
+    demoFiles.set(storage_path, file);
+    const doc: HouseDocument = { ...meta, id, storage_path, file_name: file.name, mime_type: file.type || 'application/octet-stream', size_bytes: file.size, created_by: null };
+    this.data.documents = [...this.data.documents, doc];
+    this.persist();
+  }
+  async updateDocument(id: string, meta: DocumentMeta) {
+    this.data.documents = this.data.documents.map((d) => (d.id === id ? { ...d, ...meta } : d));
+    this.persist();
+  }
+  async deleteDocument(doc: HouseDocument) {
+    demoFiles.delete(doc.storage_path);
+    this.data.documents = this.data.documents.filter((d) => d.id !== doc.id);
+    this.persist();
+  }
+  async documentUrl(doc: HouseDocument) {
+    const blob = demoFiles.get(doc.storage_path)
+      ?? new Blob([`Exemple de la démo : « ${doc.title} ».\nEn démo, les fichiers ajoutés ne sont gardés que jusqu’au rechargement de la page.`], { type: 'text/plain;charset=utf-8' });
+    return URL.createObjectURL(blob);
   }
 }

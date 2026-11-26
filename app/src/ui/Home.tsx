@@ -55,6 +55,16 @@ export function Home() {
         </p>
         <Link to="/comptes">Voir qui doit quoi</Link>
       </section>
+
+      {h.isManager && (
+        <section className="card">
+          <h2>Gestion</h2>
+          <ul className="plain">
+            <li><Link to="/papiers">Papiers de la maison</Link> <span className="muted small">({h.documents.length})</span></li>
+            <li><Link to="/reglages">Réglages : membres et clés de répartition</Link></li>
+          </ul>
+        </section>
+      )}
     </div>
   );
 }

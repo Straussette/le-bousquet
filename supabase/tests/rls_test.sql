@@ -93,4 +93,46 @@ do $$ begin
 end $$;
 reset role;
 
+-- Documents: managers only, unless shared with everyone.
+set role authenticated;
+set request.jwt.claim.sub = '10000000-0000-0000-0000-00000000000a';
+insert into documents (title, storage_path, file_name, created_by) values
+  ('Taxe foncière 2026', 'd1/taxe.pdf', 'taxe.pdf', '00000000-0000-0000-0000-00000000000a');
+insert into documents (title, storage_path, file_name, visibility) values
+  ('Attestation d''assurance', 'd2/assurance.pdf', 'assurance.pdf', 'tous');
+insert into storage.objects (bucket_id, name) values ('documents', 'd1/taxe.pdf'), ('documents', 'd2/assurance.pdf');
+do $$ begin
+  assert (select count(*) from documents) = 2, 'Anne sees both documents';
+  assert (select count(*) from storage.objects) = 2, 'Anne sees both files';
+end $$;
+
+set request.jwt.claim.sub = '10000000-0000-0000-0000-00000000000b';
+do $$ begin
+  assert (select count(*) from documents) = 1, 'Léa sees only the shared document';
+  assert (select title from documents) = 'Attestation d''assurance', 'the shared one';
+  assert (select count(*) from storage.objects) = 1, 'Léa sees only the shared file';
+  begin
+    insert into storage.objects (bucket_id, name) values ('documents', 'x/hack.pdf');
+    raise exception 'Léa must not upload';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    insert into documents (title, storage_path, file_name) values ('Hack', 'x/hack.pdf', 'hack.pdf');
+    raise exception 'Léa must not add documents';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+delete from storage.objects;
+update documents set visibility = 'gestionnaires';
+
+set request.jwt.claim.sub = '10000000-0000-0000-0000-00000000000f';
+do $$ begin
+  assert (select count(*) from documents) = 0, 'stranger sees no documents';
+end $$;
+reset role;
+do $$ begin
+  assert (select count(*) from storage.objects) = 2, 'Léa deleted no file';
+  assert (select count(*) from documents where visibility = 'tous') = 1, 'Léa changed no document';
+end $$;
+
 \echo 'RLS tests passed'

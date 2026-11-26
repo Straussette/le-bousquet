@@ -5,7 +5,7 @@ Sans base de données, le site tourne en **mode démo** : des données d'exemple
 ## 1. Supabase
 
 1. Créer un projet sur supabase.com (l'offre gratuite suffit), région Europe.
-2. **SQL Editor** : coller et exécuter `supabase/migrations/20261126000000_v1.sql`.
+2. **SQL Editor** : coller et exécuter, dans l'ordre, les fichiers de `supabase/migrations/`. Le second crée aussi l'espace de stockage privé des papiers.
 3. Toujours dans le SQL Editor : copier `supabase/seed.example.sql`, remplacer les prénoms et les e-mails des copropriétaires, exécuter.
 4. **Authentication → URL Configuration** : mettre l'adresse du site (par exemple `https://straussette.github.io/le-bousquet/`) dans *Site URL* et dans *Redirect URLs*.
 5. Facultatif : **Authentication → Emails** pour traduire en français l'e-mail du lien de connexion.

@@ -43,11 +43,14 @@ export function HouseProvider({ store, meId, children }: { store: Store; meId: s
     const me = data.members.find((m) => m.id === meId) ?? data.members[0];
     if (!me) return null;
     const member = (id: string | null) => data.members.find((m) => m.id === id);
+    const isManager = me.role === 'gestionnaire';
     return {
       ...data,
+      // The database already applies this rule; repeated here for the demo store.
+      documents: isManager ? data.documents : data.documents.filter((d) => d.visibility === 'tous'),
       store,
       me,
-      isManager: me.role === 'gestionnaire',
+      isManager,
       reload,
       memberName: (id) => member(id)?.display_name ?? '?',
       member,

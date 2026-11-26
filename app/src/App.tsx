@@ -6,6 +6,7 @@ import { supabase, SupabaseStore } from './data/supabase';
 import { HouseProvider, useHouse } from './house';
 import { Accounts } from './ui/Accounts';
 import { Calendar } from './ui/Calendar';
+import { DocumentForm, Documents } from './ui/Documents';
 import { ExpenseForm } from './ui/ExpenseForm';
 import { Expenses } from './ui/Expenses';
 import { Home } from './ui/Home';
@@ -32,6 +33,9 @@ function Shell() {
           <Route path="/depense/nouvelle" element={<ExpenseForm key="new" />} />
           <Route path="/depense/:id" element={<ExpenseForm />} />
           <Route path="/comptes" element={<Accounts />} />
+          <Route path="/papiers" element={<Documents />} />
+          <Route path="/papier/nouveau" element={<DocumentForm key="new" />} />
+          <Route path="/papier/:id" element={<DocumentForm />} />
           <Route path="/reglages" element={<Settings />} />
           <Route path="*" element={<Home />} />
         </Routes>
@@ -42,7 +46,7 @@ function Shell() {
         <NavLink to="/calendrier">Calendrier</NavLink>
         <NavLink to="/depenses">Dépenses</NavLink>
         <NavLink to="/comptes">Comptes</NavLink>
-        {h.isManager && <NavLink to="/reglages">Réglages</NavLink>}
+        {(h.isManager || h.documents.length > 0) && <NavLink to="/papiers">Papiers</NavLink>}
       </nav>
     </HashRouter>
   );
