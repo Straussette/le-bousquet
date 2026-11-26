@@ -1,0 +1,16 @@
+{
+  "name": "Le Bousquet",
+  "short_name": "Le Bousquet",
+  "description": "La maison de famille : venues, dépenses et comptes.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f6f1e7",
+  "theme_color": "#4f6b3a",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "maison.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

@@ -1,0 +1,54 @@
+import { Link } from 'react-router-dom';
+import { monthOf } from '../domain/dates';
+import { formatEuros } from '../domain/money';
+import { splitExpense } from '../domain/split';
+import type { Expense } from '../domain/types';
+import { useHouse } from '../house';
+import { CATEGORIES, fmtMonth, fmtShort } from './format';
+
+export function splitLabel(e: Expense, h: ReturnType<typeof useHouse>): string {
+  if (e.split_mode === 'key') return h.keys.find((k) => k.id === e.key_id)?.name ?? 'Clé supprimée';
+  const names = e.participants.map((p) => h.memberName(p.member_id)).join(', ');
+  return e.split_mode === 'equal' ? `Parts égales : ${names}` : `À la carte : ${names}`;
+}
+
+export function Expenses() {
+  const h = useHouse();
+  const sorted = [...h.expenses].sort((a, b) => b.spent_on.localeCompare(a.spent_on));
+  const groups = new Map<string, Expense[]>();
+  for (const e of sorted) {
+    const m = monthOf(e.spent_on).start;
+    groups.set(m, [...(groups.get(m) ?? []), e]);
+  }
+
+  return (
+    <div className="page">
+      <h1>Dépenses</h1>
+      <Link className="button big" to="/depense/nouvelle">J’ajoute une dépense</Link>
+      {sorted.length === 0 && <p className="muted">Aucune dépense pour l’instant.</p>}
+      {[...groups].map(([month, list]) => (
+        <section key={month} className="card">
+          <h2>{fmtMonth(month)} <span className="muted small">{formatEuros(list.reduce((s, e) => s + e.amount_cents, 0))}</span></h2>
+          <ul className="plain rows">
+            {list.map((e) => {
+              const r = splitExpense(e, h.keys, h.stays);
+              return (
+                <li key={e.id}>
+                  <Link className="row-link spread" to={`/depense/${e.id}`}>
+                    <span>
+                      <strong>{e.label}</strong>
+                      <span className="muted small block">{fmtShort(e.spent_on)} · payé par {h.memberName(e.paid_by)} · {CATEGORIES[e.category] ?? e.category}</span>
+                      <span className="muted small block">{splitLabel(e, h)}</span>
+                      {!r.ok && <span className="error small block">{r.reason}</span>}
+                    </span>
+                    <span className="amount">{formatEuros(e.amount_cents)}</span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ))}
+    </div>
+  );
+}

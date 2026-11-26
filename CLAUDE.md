@@ -1,0 +1,11 @@
+# Le Bousquet
+
+App web de la maison de famille du Bousquet : calendrier des venues, dépenses partagées, soldes. Voir `README.md` et `docs/spec.md`.
+
+- Langue des échanges et des docs : français. Code, identifiants et commits : anglais.
+- Les utilisateurs principaux ne sont pas technophiles : gros caractères, phrases simples, aucun jargon dans l'interface.
+- Lire `docs/spec.md` avant de modifier le comportement ; le mettre à jour dans la même PR.
+- Montants en centimes entiers ; dates en `YYYY-MM-DD` ; une venue compte les nuits de `arrival` (inclus) à `departure` (exclu).
+- La logique de répartition vit dans `app/src/domain/` en fonctions pures, avec tests Vitest. Les droits sont appliqués par la base (RLS) ; l'interface ne fait que les refléter.
+- Un changement de schéma = une nouvelle migration dans `supabase/migrations/`, plus des tests dans `supabase/tests/rls_test.sql`.
+- Tests : `cd app && npm test && npm run build`, puis `supabase/tests/run.sh`.

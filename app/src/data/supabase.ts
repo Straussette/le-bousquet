@@ -1,0 +1,89 @@
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import type { Expense, SplitKey } from '../domain/types';
+import type { HouseData, New, Store } from './store';
+import { newId } from './store';
+
+const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
+const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
+
+export const supabase: SupabaseClient | null = url && anonKey ? createClient(url, anonKey) : null;
+
+/** Insert when the row is new, update otherwise: RLS has separate insert and update rules. */
+async function put(db: SupabaseClient, table: string, row: Record<string, unknown> & { id?: string }): Promise<string> {
+  if (row.id) {
+    const { id, ...rest } = row;
+    check(await db.from(table).update(rest).eq('id', id));
+    return id;
+  }
+  const id = newId();
+  check(await db.from(table).insert({ ...row, id }));
+  return id;
+}
+
+function check<T>(r: { data: T | null; error: { message: string } | null }): T {
+  if (r.error) throw new Error(r.error.message);
+  return r.data as T;
+}
+
+export class SupabaseStore implements Store {
+  readonly demo = false;
+  constructor(private db: SupabaseClient) {}
+
+  async load(): Promise<HouseData> {
+    const [members, stays, keys, expenses, settlements] = await Promise.all([
+      this.db.from('members').select('id, display_name, role, email, user_id, color').order('created_at'),
+      this.db.from('stays').select('*').order('arrival'),
+      this.db.from('split_keys').select('*, shares:split_key_shares(member_id, weight)').order('created_at'),
+      this.db.from('expenses').select('*, participants:expense_participants(member_id, weight)').order('spent_on', { ascending: false }),
+      this.db.from('settlements').select('*').order('paid_on', { ascending: false }),
+    ]);
+    const num = <T extends { weight: unknown }>(xs: T[]) => xs.map((x) => ({ ...x, weight: Number(x.weight) }));
+    return {
+      members: check(members),
+      stays: check(stays),
+      keys: (check(keys) as SplitKey[]).map((k) => ({ ...k, shares: num(k.shares) })),
+      expenses: (check(expenses) as Expense[]).map((e) => ({ ...e, amount_cents: Number(e.amount_cents), participants: num(e.participants) })),
+      settlements: (check(settlements) as { amount_cents: unknown }[]).map((s) => ({ ...s, amount_cents: Number(s.amount_cents) })),
+    } as HouseData;
+  }
+
+  async saveMember(m: Parameters<Store['saveMember']>[0]) {
+    const { user_id: _ignored, ...row } = m;
+    await put(this.db, 'members', { ...row, email: m.email?.trim().toLowerCase() || null });
+  }
+
+  async saveStay(s: Parameters<Store['saveStay']>[0]) {
+    await put(this.db, 'stays', s);
+  }
+  async deleteStay(id: string) {
+    check(await this.db.from('stays').delete().eq('id', id));
+  }
+
+  async saveKey(k: New<SplitKey>) {
+    const { shares, ...row } = k;
+    const id = await put(this.db, 'split_keys', row);
+    check(await this.db.from('split_key_shares').delete().eq('key_id', id));
+    if (k.kind === 'parts' && shares.length) {
+      check(await this.db.from('split_key_shares').insert(shares.map((s) => ({ ...s, key_id: id }))));
+    }
+  }
+
+  async saveExpense(e: New<Expense>) {
+    const { participants, ...row } = e;
+    const id = await put(this.db, 'expenses', row);
+    check(await this.db.from('expense_participants').delete().eq('expense_id', id));
+    if (e.split_mode !== 'key' && participants.length) {
+      check(await this.db.from('expense_participants').insert(participants.map((p) => ({ ...p, expense_id: id }))));
+    }
+  }
+  async deleteExpense(id: string) {
+    check(await this.db.from('expenses').delete().eq('id', id));
+  }
+
+  async saveSettlement(s: Parameters<Store['saveSettlement']>[0]) {
+    await put(this.db, 'settlements', s);
+  }
+  async deleteSettlement(id: string) {
+    check(await this.db.from('settlements').delete().eq('id', id));
+  }
+}

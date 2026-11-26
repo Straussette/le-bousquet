@@ -1,2 +1,44 @@
-# le-bousquet
-Maison de vacances des Dev
+# Le Bousquet
+
+L'app de la maison de famille du Bousquet (Corrèze) : qui vient quand, qui a payé quoi, qui doit combien à qui.
+
+- **Calendrier** des venues, partagé, avec le nombre de personnes.
+- **Dépenses** réparties avec une clé (« les trois propriétaires », « les deux sœurs », « selon la présence »), à parts égales entre des personnes choisies, ou à la carte.
+- **Comptes** : le solde de chacun et les virements qui remettent tout le monde à zéro.
+- Deux rôles : **gestionnaires** (les copropriétaires) et **utilisateurs** (la génération suivante).
+
+Spec : [`docs/spec.md`](docs/spec.md). Mise en service : [`docs/mise-en-service.md`](docs/mise-en-service.md).
+
+## Organisation
+
+| Dossier | Contenu |
+|---|---|
+| `app/` | L'app web (Vite, React, TypeScript), installable sur le téléphone |
+| `app/src/domain/` | Répartition, soldes, virements : fonctions pures, testées |
+| `app/src/data/` | Accès aux données : Supabase, ou mode démo dans le navigateur |
+| `supabase/migrations/` | Schéma de la base et règles d'accès |
+| `supabase/tests/` | Tests du schéma et des règles d'accès sur un Postgres local |
+
+## Développer
+
+```sh
+cd app
+npm install
+npm run dev        # mode démo si VITE_SUPABASE_URL n'est pas défini
+```
+
+Pour brancher une base Supabase, créer `app/.env.local` :
+
+```
+VITE_SUPABASE_URL=https://xxxx.supabase.co
+VITE_SUPABASE_ANON_KEY=...
+```
+
+## Tests
+
+```sh
+cd app && npm test && npm run build   # logique et compilation
+supabase/tests/run.sh                  # schéma et règles d'accès (binaires Postgres 15+ requis)
+```
+
+La CI lance les deux à chaque PR. Un push sur `main` publie le site sur GitHub Pages.
