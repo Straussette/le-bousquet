@@ -1,4 +1,4 @@
-import type { Expense, ExpenseFile, HouseDocument, Invite, Member, RecurringCharge, Role, Settlement, SplitKey, Stay } from '../domain/types';
+import type { Expense, ExpenseFile, GuideItem, GuideSettings, HouseDocument, Invite, PublicGuide, Member, RecurringCharge, Role, Settlement, SplitKey, Stay } from '../domain/types';
 
 export interface HouseData {
   members: Member[];
@@ -11,6 +11,7 @@ export interface HouseData {
   files: ExpenseFile[];
   /** Readable by managers only. */
   invites: Invite[];
+  guide: { settings: GuideSettings; items: GuideItem[] };
 }
 
 export type New<T extends { id: string }> = Omit<T, 'id'> & { id?: string };
@@ -34,6 +35,13 @@ export interface Store {
   expenseFileUrl(f: ExpenseFile): Promise<string>;
   /** Revokes the role's current link and creates a new one. */
   rotateInvite(role: Role): Promise<void>;
+  saveGuideSettings(s: Omit<GuideSettings, 'share_token'>): Promise<void>;
+  saveGuideItem(i: New<GuideItem>): Promise<void>;
+  deleteGuideItem(id: string): Promise<void>;
+  /** Managers: a new secret link (true) or no link at all (false). */
+  setGuideLink(on: boolean): Promise<void>;
+  /** For guests, without an account. Null if the link is wrong or turned off. */
+  publicGuide(token: string): Promise<PublicGuide | null>;
   /** Uploads the file then records the document. */
   addDocument(meta: DocumentMeta, file: File): Promise<void>;
   updateDocument(id: string, meta: DocumentMeta): Promise<void>;

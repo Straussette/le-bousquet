@@ -12,13 +12,21 @@ import { Expenses } from './ui/Expenses';
 import { Home } from './ui/Home';
 import { Login } from './ui/Login';
 import { Join } from './ui/Join';
+import { GuideEditor, PublicGuidePage } from './ui/Guide';
 import { captureInvite, clearInvite, pendingInvite } from './invite';
 import { Settings } from './ui/Settings';
 import { StayForm } from './ui/StayForm';
 
 captureInvite();
 
+// A guest's link to the guide: no account, no app around it.
+const GUEST = /^#\/livret\/([0-9a-f-]{36})/i.exec(window.location.hash);
+
 export function App() {
+  if (GUEST) {
+    const store = supabase ? new SupabaseStore(supabase) : new DemoStore();
+    return <PublicGuidePage store={store} token={GUEST[1].toLowerCase()} />;
+  }
   return supabase ? <WithSupabase /> : <Demo />;
 }
 
@@ -51,6 +59,7 @@ function Shell() {
           <Route path="/papier/nouveau" element={<DocumentForm key="new" />} />
           <Route path="/papier/:id" element={<DocumentForm />} />
           <Route path="/reglages" element={<Settings />} />
+          <Route path="/livret" element={<GuideEditor />} />
           <Route path="/rejoindre/:token" element={h.store.demo ? <DemoJoin /> : <Home />} />
           <Route path="*" element={<Home />} />
         </Routes>

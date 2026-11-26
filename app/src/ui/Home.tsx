@@ -56,6 +56,12 @@ export function Home() {
         <Link to="/comptes">Voir qui doit quoi</Link>
       </section>
 
+      <section className="card">
+        <h2>Pour les invités</h2>
+        <p className="muted small">Le plan, les infos pratiques et vos bonnes adresses, sur une page à envoyer aux amis.</p>
+        <Link to="/livret">Livret d’accueil</Link>
+      </section>
+
       {h.isManager && (
         <section className="card">
           <h2>Gestion</h2>

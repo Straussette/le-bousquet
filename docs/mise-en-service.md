@@ -32,6 +32,7 @@ Sans base de données, le site tourne en **mode démo** : des données d'exemple
 
 1. Ouvrir le lien gestionnaire affiché à l'étape 1.3, s'inscrire, puis dans **Réglages** : créer les clés de répartition (« Les trois propriétaires », « Les deux sœurs », « Électricité et eau, selon la présence » avec sa clé de secours) et les charges récurrentes.
 2. **Réglages → Inviter la famille** : envoyer le lien gestionnaire aux copropriétaires, le lien utilisateur aux autres.
-3. Pour un copropriétaire qui ne se connectera pas : **Réglages → Membres → Ajouter un membre**, sans e-mail.
+3. **Accueil → Livret d'accueil** : la position de la maison (appui long dans Google Maps, copier les coordonnées), l'accès, les infos et les bonnes adresses ; puis « Créer le lien » pour les invités.
+4. Pour un copropriétaire qui ne se connectera pas : **Réglages → Membres → Ajouter un membre**, sans e-mail.
 
 Sur iPhone : Safari → Partager → « Sur l'écran d'accueil ». Sur Android : Chrome → menu → « Installer l'application ».

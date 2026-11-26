@@ -96,6 +96,16 @@ Un espace pour la paperasse de la maison : taxe foncière, assurance, factures i
 - Rangement par catégorie, du plus récent au plus ancien, avec une recherche dès qu'il y en a plusieurs.
 - Les fichiers sont dans un espace de stockage privé ; on les ouvre par un lien valable dix minutes.
 
+## Livret d'accueil (invités sans compte)
+
+Une page pour les amis invités, qui n'ont pas de compte : le plan, les infos pratiques, les recommandations.
+
+- **Accès par un lien secret** (`#/livret/<jeton>`), sans connexion. La page ne montre que le livret : ni calendrier, ni comptes, ni papiers. Un gestionnaire peut créer le lien, le remplacer (l'ancien ne marche plus) ou le couper.
+- **Venir** : l'adresse, une carte (OpenStreetMap) centrée sur la maison, des boutons d'itinéraire Google Maps, Plans (iPhone) et Waze, les coordonnées GPS, et un texte « Comment arriver ». La position se donne en collant les coordonnées de Google Maps (appui long sur la maison) ou le lien long d'une carte ; les liens courts `maps.app.goo.gl` ne contiennent pas la position et sont refusés avec une explication.
+- **Infos pratiques** par rubriques (arrivée et départ, dans la maison, pratique, urgences) et **recommandations** par rubriques (où manger, marchés, balades et points de vue, baignade, à visiter, avec les enfants, et aussi), chacune avec un titre, un texte et un lien facultatif.
+- **Tous les membres** rédigent le livret ; seuls les gestionnaires gèrent le lien. L'écran prévient de ne pas y mettre de code d'alarme ou de boîte à clés : la page est visible par quiconque a le lien.
+- Aperçu « comme un invité » dans l'app, et version imprimable.
+
 ## Hors version 1 (étapes suivantes)
 
 - Infos et tutos : « Ouvrir la maison », « Fermer la maison » en listes à cocher, infos pratiques.

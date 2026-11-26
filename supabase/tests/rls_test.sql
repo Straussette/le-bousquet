@@ -247,4 +247,49 @@ do $$ begin
   assert (select count(*) from storage.objects where bucket_id = 'receipts') = 2, 'Léa deleted no receipt of Anne';
 end $$;
 
+-- Guest guide.
+set role authenticated;
+set request.jwt.claim.sub = '10000000-0000-0000-0000-00000000000b';
+update guide_settings set intro = 'Bienvenue', latitude = 45.2, longitude = 2.1;
+insert into guide_items (kind, title, url) values ('info', 'Wi-Fi', ''), ('reco', 'Marché', 'https://example.org');
+do $$ begin
+  assert (select intro from guide_settings) = 'Bienvenue', 'Léa edits the guide';
+  begin
+    update guide_settings set share_token = gen_random_uuid();
+    raise exception 'Léa must not change the link';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    insert into guide_items (kind, title, url) values ('reco', 'X', 'javascript:alert(1)');
+    raise exception 'bad url must be refused';
+  exception when check_violation then null;
+  end;
+end $$;
+set request.jwt.claim.sub = '10000000-0000-0000-0000-00000000000a';
+update guide_settings set share_token = '60000000-0000-0000-0000-000000000001';
+
+set role anon;
+set request.jwt.claim.sub = '';
+do $$ begin
+  assert (select count(*) from guide_items) = 0, 'anon cannot read items directly';
+  assert (select count(*) from guide_settings) = 0, 'anon cannot read the token';
+  assert (select count(*) from members) = 0, 'anon sees no members';
+  assert (select count(*) from expenses) = 0, 'anon sees no expenses';
+  assert (select count(*) from invites) = 0, 'anon sees no invites';
+  assert (select count(*) from documents) = 0, 'anon sees no documents';
+  assert public_guide('60000000-0000-0000-0000-000000000002') is null, 'wrong token gives nothing';
+  assert (public_guide('60000000-0000-0000-0000-000000000001') ->> 'intro') = 'Bienvenue', 'right token gives the guide';
+  assert json_array_length(public_guide('60000000-0000-0000-0000-000000000001') -> 'items') = 2, 'with its items';
+  assert (public_guide('60000000-0000-0000-0000-000000000001')::jsonb ? 'share_token') = false, 'token not leaked';
+end $$;
+set role authenticated;
+set request.jwt.claim.sub = '10000000-0000-0000-0000-00000000000a';
+update guide_settings set share_token = null;
+set role anon;
+set request.jwt.claim.sub = '';
+do $$ begin
+  assert public_guide('60000000-0000-0000-0000-000000000001') is null, 'turned-off link gives nothing';
+end $$;
+reset role;
+
 \echo 'RLS tests passed'

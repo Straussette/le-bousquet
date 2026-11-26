@@ -1,6 +1,6 @@
 import { addDays, monthOf, todayISO } from '../domain/dates';
 import { addMonths } from '../domain/recurring';
-import type { ExpenseFile, HouseDocument, RecurringCharge, Role } from '../domain/types';
+import type { ExpenseFile, GuideItem, GuideSettings, HouseDocument, PublicGuide, RecurringCharge, Role } from '../domain/types';
 import type { DocumentMeta, HouseData, New, Store } from './store';
 import { documentPath, newId } from './store';
 
@@ -62,6 +62,24 @@ function seed(): HouseData {
       { token: '11111111-1111-4111-8111-111111111111', role: 'gestionnaire', revoked: false },
       { token: '22222222-2222-4222-8222-222222222222', role: 'utilisateur', revoked: false },
     ],
+    guide: {
+      settings: {
+        intro: 'Bienvenue au Bousquet ! Voici tout ce qu’il faut pour arriver, vous installer et profiter du coin. (Texte d’exemple de la démo.)',
+        address: 'Le Bousquet, Saint-Merd-de-Lapleau, Corrèze',
+        latitude: null, longitude: null,
+        access: 'Exemple : après le panneau du hameau, prendre le chemin à gauche ; se garer devant la grange.',
+        share_token: '33333333-3333-4333-8333-333333333333',
+      },
+      items: [
+        { id: 'g1', kind: 'info', category: 'arrivee', title: 'Les clés', body: 'Exemple : demandez à la personne qui vous reçoit où trouver les clés.', url: '', position: 1 },
+        { id: 'g2', kind: 'info', category: 'maison', title: 'Wi-Fi', body: 'Réseau et mot de passe : à compléter.', url: '', position: 2 },
+        { id: 'g3', kind: 'info', category: 'maison', title: 'Poubelles et tri', body: 'Exemple : jour de ramassage et emplacement des conteneurs.', url: '', position: 3 },
+        { id: 'g4', kind: 'info', category: 'urgences', title: 'Numéros utiles', body: 'Urgences : 112. Samu : 15. Pompiers : 18.', url: '', position: 4 },
+        { id: 'g5', kind: 'reco', category: 'balade', title: 'Point de vue sur la Dordogne', body: 'Exemple de recommandation : la vue sur les gorges.', url: '', position: 1 },
+        { id: 'g6', kind: 'reco', category: 'balade', title: 'Cascade de Redenat', body: 'Exemple de recommandation : à compléter par la famille.', url: '', position: 2 },
+        { id: 'g7', kind: 'reco', category: 'marche', title: 'Marché du coin', body: 'Exemple : jour et lieu du marché.', url: '', position: 3 },
+      ],
+    },
   };
 }
 
@@ -87,6 +105,7 @@ export class DemoStore implements Store {
     this.data.charges ??= fresh.charges;
     this.data.files ??= fresh.files;
     this.data.invites ??= fresh.invites;
+    this.data.guide ??= fresh.guide;
     this.data.expenses = this.data.expenses.map((e) => ({ ...e, recurring_id: e.recurring_id ?? null, recurring_period: e.recurring_period ?? null }));
   }
 
@@ -165,6 +184,27 @@ export class DemoStore implements Store {
   async rotateInvite(role: Role) {
     this.data.invites = [...this.data.invites.map((i) => (i.role === role ? { ...i, revoked: true } : i)), { token: newId(), role, revoked: false }];
     this.persist();
+  }
+  async saveGuideSettings(g: Omit<GuideSettings, 'share_token'>) {
+    this.data.guide.settings = { ...this.data.guide.settings, ...g };
+    this.persist();
+  }
+  async saveGuideItem(i: Parameters<Store['saveGuideItem']>[0]) {
+    this.data.guide.items = this.upsert<GuideItem>(this.data.guide.items, i);
+    this.persist();
+  }
+  async deleteGuideItem(id: string) {
+    this.data.guide.items = this.data.guide.items.filter((i) => i.id !== id);
+    this.persist();
+  }
+  async setGuideLink(on: boolean) {
+    this.data.guide.settings.share_token = on ? newId() : null;
+    this.persist();
+  }
+  async publicGuide(token: string): Promise<PublicGuide | null> {
+    const { share_token, ...rest } = this.data.guide.settings;
+    if (!share_token || share_token !== token) return null;
+    return structuredClone({ ...rest, items: this.data.guide.items });
   }
   private blobUrl(path: string, title: string) {
     const blob = demoFiles.get(path)

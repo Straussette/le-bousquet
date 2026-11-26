@@ -8,6 +8,7 @@ L'app de la maison de famille du Bousquet (Corrèze) : qui vient quand, qui a pa
 - **Justificatifs** : tickets et factures joints aux dépenses.
 - **Comptes** : le solde de chacun et les virements qui remettent tout le monde à zéro.
 - **Papiers** : l'espace des gestionnaires pour la taxe foncière, l'assurance, les factures et les contrats, avec partage possible papier par papier.
+- **Livret d'accueil** pour les invités sans compte : plan, itinéraire, infos pratiques, bonnes adresses, sur un lien secret.
 - Deux rôles : **gestionnaires** (les copropriétaires) et **utilisateurs** (la génération suivante), chacun avec son lien d'invitation.
 
 Spec : [`docs/spec.md`](docs/spec.md). Mise en service : [`docs/mise-en-service.md`](docs/mise-en-service.md).

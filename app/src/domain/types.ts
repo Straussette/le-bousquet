@@ -103,3 +103,25 @@ export interface Invite {
   role: Role;
   revoked: boolean;
 }
+
+export interface GuideSettings {
+  intro: string;
+  address: string;
+  latitude: number | null;
+  longitude: number | null;
+  access: string;
+  share_token: string | null;
+}
+
+export interface GuideItem {
+  id: string;
+  kind: 'info' | 'reco';
+  category: string;
+  title: string;
+  body: string;
+  url: string;
+  position: number;
+}
+
+/** What a guest receives: no share token. */
+export type PublicGuide = Omit<GuideSettings, 'share_token'> & { items: GuideItem[] };

@@ -5,6 +5,7 @@ create function auth.uid() returns uuid language sql stable as $$
   select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
 $$;
 create role authenticated nologin;
+create role anon nologin;
 grant usage on schema auth to authenticated;
 
 -- Minimal stand-in for Supabase Storage.
@@ -14,3 +15,8 @@ create table storage.objects (id uuid primary key default gen_random_uuid(), buc
 alter table storage.objects enable row level security;
 grant usage on schema storage to authenticated;
 grant select, insert, update, delete on storage.objects to authenticated;
+
+-- Like Supabase: anon and authenticated get table privileges by default; RLS does the filtering.
+grant usage on schema public to anon, authenticated;
+alter default privileges in schema public grant all on tables to anon, authenticated;
+alter default privileges in schema public grant all on functions to anon, authenticated;

@@ -1,5 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import type { Expense, ExpenseFile, HouseDocument, RecurringCharge, Role, SplitKey } from '../domain/types';
+import type { Expense, ExpenseFile, GuideItem, GuideSettings, HouseDocument, PublicGuide, RecurringCharge, Role, SplitKey } from '../domain/types';
 import type { DocumentMeta, HouseData, New, Store } from './store';
 import { documentPath, newId } from './store';
 
@@ -31,7 +31,7 @@ export class SupabaseStore implements Store {
   constructor(private db: SupabaseClient) {}
 
   async load(): Promise<HouseData> {
-    const [members, stays, keys, expenses, settlements, documents, charges, files, invites] = await Promise.all([
+    const [members, stays, keys, expenses, settlements, documents, charges, files, invites, guideSettings, guideItems] = await Promise.all([
       this.db.from('members').select('id, display_name, role, email, user_id, color').order('created_at'),
       this.db.from('stays').select('*').order('arrival'),
       this.db.from('split_keys').select('*, shares:split_key_shares(member_id, weight)').order('created_at'),
@@ -41,6 +41,8 @@ export class SupabaseStore implements Store {
       this.db.from('recurring_charges').select('*').order('created_at'),
       this.db.from('expense_files').select('*').order('created_at'),
       this.db.from('invites').select('token, role, revoked').eq('revoked', false),
+      this.db.from('guide_settings').select('intro, address, latitude, longitude, access, share_token').maybeSingle(),
+      this.db.from('guide_items').select('*').order('position'),
     ]);
     const num = <T extends { weight: unknown }>(xs: T[]) => xs.map((x) => ({ ...x, weight: Number(x.weight) }));
     return {
@@ -53,6 +55,10 @@ export class SupabaseStore implements Store {
       charges: (check(charges) as RecurringCharge[]).map((c) => ({ ...c, usual_amount_cents: c.usual_amount_cents === null ? null : Number(c.usual_amount_cents) })),
       files: (check(files) as ExpenseFile[]).map((f) => ({ ...f, size_bytes: Number(f.size_bytes) })),
       invites: check(invites),
+      guide: {
+        settings: (check(guideSettings) as GuideSettings | null) ?? { intro: '', address: '', latitude: null, longitude: null, access: '', share_token: null },
+        items: check(guideItems) as GuideItem[],
+      },
     } as HouseData;
   }
 
@@ -108,6 +114,21 @@ export class SupabaseStore implements Store {
   }
   async expenseFileUrl(f: ExpenseFile) {
     return check(await this.db.storage.from('receipts').createSignedUrl(f.storage_path, 600)).signedUrl;
+  }
+  async saveGuideSettings(g: Omit<GuideSettings, 'share_token'>) {
+    check(await this.db.from('guide_settings').update(g).eq('id', true));
+  }
+  async saveGuideItem(i: New<GuideItem>) {
+    await put(this.db, 'guide_items', i);
+  }
+  async deleteGuideItem(id: string) {
+    check(await this.db.from('guide_items').delete().eq('id', id));
+  }
+  async setGuideLink(on: boolean) {
+    check(await this.db.from('guide_settings').update({ share_token: on ? newId() : null }).eq('id', true));
+  }
+  async publicGuide(token: string): Promise<PublicGuide | null> {
+    return check(await this.db.rpc('public_guide', { token })) as PublicGuide | null;
   }
   async rotateInvite(role: Role) {
     check(await this.db.from('invites').update({ revoked: true }).eq('role', role).eq('revoked', false));
