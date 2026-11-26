@@ -10,7 +10,7 @@ const stay = (member_id: string, arrival: string, departure: string, people = 1)
   ({ id: `${member_id}-${arrival}`, member_id, arrival, departure, people, note: '', created_by: null });
 const expense = (p: Partial<Expense>): Expense => ({
   id: 'e', label: 'x', amount_cents: 1000, spent_on: '2026-07-15', category: 'autre', paid_by: 'anne',
-  split_mode: 'equal', key_id: null, period_start: null, period_end: null, participants: [], created_by: null, ...p,
+  split_mode: 'equal', key_id: null, period_start: null, period_end: null, participants: [], created_by: null, recurring_id: null, recurring_period: null, ...p,
 });
 
 const troisProprios: SplitKey = {
@@ -101,6 +101,13 @@ describe('splitExpense', () => {
   it('refuses a presence split when nobody came', () => {
     const r = splitExpense(expense({ split_mode: 'key', key_id: 'kp', spent_on: '2026-02-10' }), keys, stays);
     expect(r.ok).toBe(false);
+  });
+
+  it('falls back to a fixed-share key when nobody came', () => {
+    const withFallback = { ...presence, id: 'kf', fallback_key_id: 'k2' };
+    const r = splitExpense(expense({ split_mode: 'key', key_id: 'kf', spent_on: '2026-02-10', amount_cents: 3000 }), [...keys, withFallback], stays);
+    expect(r.ok && Object.fromEntries(r.shares)).toEqual({ anne: 1500, claire: 1500 });
+    expect(r.ok && r.note).toContain('Les deux sœurs');
   });
 
   it('splits equally among chosen members, or by custom parts', () => {

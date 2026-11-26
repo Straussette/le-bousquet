@@ -8,5 +8,7 @@ App web de la maison de famille du Bousquet : calendrier des venues, dépenses p
 - Montants en centimes entiers ; dates en `YYYY-MM-DD` ; une venue compte les nuits de `arrival` (inclus) à `departure` (exclu).
 - La logique de répartition vit dans `app/src/domain/` en fonctions pures, avec tests Vitest. Les droits sont appliqués par la base (RLS) ; l'interface ne fait que les refléter.
 - Fichiers (papiers) : bucket Storage privé `documents`, chemin `<id du papier>/<nom du fichier>`, règles d'accès calquées sur la table `documents`.
+- Justificatifs : bucket privé `receipts`, chemin `<id de la dépense>/<id du fichier>/<nom>` ; le premier dossier sert aux règles d'accès.
+- Connexion : code à 6 chiffres ou lien (PKCE) ; invitation par `#/rejoindre/<jeton>`, gardé dans le navigateur jusqu'à l'inscription (`app/src/invite.ts`).
 - Un changement de schéma = une nouvelle migration dans `supabase/migrations/`, plus des tests dans `supabase/tests/rls_test.sql`.
 - Tests : `cd app && npm test && npm run build`, puis `supabase/tests/run.sh`.

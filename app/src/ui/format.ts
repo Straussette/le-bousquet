@@ -1,4 +1,4 @@
-import { toDay } from '../domain/dates';
+import { fromDay, toDay } from '../domain/dates';
 import type { ISODate } from '../domain/types';
 
 const at = (d: ISODate) => new Date(toDay(d) * 86_400_000);
@@ -26,3 +26,14 @@ export const CATEGORIES: Record<string, string> = {
 };
 
 export const plural = (n: number, one: string, many: string) => `${n} ${n > 1 ? many : one}`;
+
+const monthShort = opts({ month: 'short', year: 'numeric' });
+const monthOnly = opts({ month: 'short' });
+
+/** A billing period [start, end) as text: "nov. 2026" or "sept. – oct. 2026". */
+export function periodLabel(start: ISODate, end: ISODate): string {
+  const last = fromDay(toDay(end) - 1);
+  if (start.slice(0, 7) === last.slice(0, 7)) return monthShort.format(at(start));
+  const first = start.slice(0, 4) === last.slice(0, 4) ? monthOnly.format(at(start)) : monthShort.format(at(start));
+  return `${first} – ${monthShort.format(at(last))}`;
+}

@@ -28,6 +28,7 @@ export interface SplitKey {
   weight_by_people: boolean;
   archived: boolean;
   shares: { member_id: string; weight: number }[]; // used by 'parts' keys
+  fallback_key_id?: string | null; // presence keys: fixed-share key used when nobody came
 }
 
 export type SplitMode = 'key' | 'equal' | 'custom';
@@ -45,6 +46,8 @@ export interface Expense {
   period_end: ISODate | null; // presence keys: exclusive
   participants: { member_id: string; weight: number }[]; // 'equal' and 'custom'
   created_by: string | null;
+  recurring_id: string | null; // bill of a recurring charge
+  recurring_period: ISODate | null; // first day of the period the bill covers
 }
 
 export interface Settlement {
@@ -69,4 +72,34 @@ export interface HouseDocument {
   mime_type: string;
   size_bytes: number;
   created_by: string | null;
+}
+
+export type Frequency = 'mensuel' | 'bimestriel' | 'trimestriel' | 'semestriel' | 'annuel';
+
+export interface RecurringCharge {
+  id: string;
+  label: string;
+  category: string;
+  frequency: Frequency;
+  first_period: ISODate; // first day of a month
+  key_id: string;
+  usual_payer: string | null;
+  usual_amount_cents: number | null;
+  active: boolean;
+}
+
+export interface ExpenseFile {
+  id: string;
+  expense_id: string;
+  storage_path: string;
+  file_name: string;
+  mime_type: string;
+  size_bytes: number;
+  created_by: string | null;
+}
+
+export interface Invite {
+  token: string;
+  role: Role;
+  revoked: boolean;
 }

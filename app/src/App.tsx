@@ -11,11 +11,25 @@ import { ExpenseForm } from './ui/ExpenseForm';
 import { Expenses } from './ui/Expenses';
 import { Home } from './ui/Home';
 import { Login } from './ui/Login';
+import { Join } from './ui/Join';
+import { captureInvite, clearInvite, pendingInvite } from './invite';
 import { Settings } from './ui/Settings';
 import { StayForm } from './ui/StayForm';
 
+captureInvite();
+
 export function App() {
   return supabase ? <WithSupabase /> : <Demo />;
+}
+
+function DemoJoin() {
+  return (
+    <div className="page">
+      <h1>Lien d’invitation</h1>
+      <p>Dans la vraie app, ce lien permet à la personne de s’inscrire avec son e-mail et son prénom, avec le rôle du lien.</p>
+      <p className="muted">En démo, choisissez qui vous êtes dans le bandeau du haut.</p>
+    </div>
+  );
 }
 
 function Shell() {
@@ -37,6 +51,7 @@ function Shell() {
           <Route path="/papier/nouveau" element={<DocumentForm key="new" />} />
           <Route path="/papier/:id" element={<DocumentForm />} />
           <Route path="/reglages" element={<Settings />} />
+          <Route path="/rejoindre/:token" element={h.store.demo ? <DemoJoin /> : <Home />} />
           <Route path="*" element={<Home />} />
         </Routes>
         {!h.store.demo && <p className="footer-links"><button className="link" onClick={() => supabase?.auth.signOut()}>Se déconnecter</button></p>}
@@ -98,6 +113,7 @@ function WithSupabase() {
   const store = useMemo(() => new SupabaseStore(db), [db]);
   const [session, setSession] = useState<Session | null | undefined>(undefined);
   const [memberId, setMemberId] = useState<string | null | undefined>(undefined);
+  const [invite, setInvite] = useState(pendingInvite);
 
   useEffect(() => {
     void db.auth.getSession().then(({ data }) => setSession(data.session));
@@ -110,18 +126,40 @@ function WithSupabase() {
       setMemberId(undefined);
       return;
     }
-    void db.rpc('claim_member').then(({ data, error }) => setMemberId(error ? null : (data as string | null)));
+    void db.rpc('claim_member').then(({ data, error }) => {
+      const id = error ? null : (data as string | null);
+      if (id) clearInvite();
+      setMemberId(id);
+    });
   }, [db, session]);
 
+  const signOut = () => {
+    clearInvite();
+    setInvite(null);
+    void db.auth.signOut();
+  };
+
   if (session === undefined) return <div className="center-page"><p>Chargement…</p></div>;
-  if (!session) return <Login />;
+  if (!session) return <Login invited={Boolean(invite)} />;
   if (memberId === undefined) return <div className="center-page"><p>Chargement…</p></div>;
+  if (!memberId && invite) {
+    return (
+      <Join email={session.user.email ?? ''} onCancel={signOut} onJoin={async (name) => {
+        const { data, error } = await db.rpc('join_house', { invite, name });
+        if (error) return error.message;
+        clearInvite();
+        window.location.hash = '#/';
+        setMemberId(data as string);
+        return null;
+      }} />
+    );
+  }
   if (!memberId) {
     return (
       <div className="center-page">
         <h1>Pas encore invité</h1>
-        <p>L’adresse {session.user.email} n’est pas encore enregistrée. Demandez à un gestionnaire de vous ajouter dans les réglages, avec cette adresse.</p>
-        <button className="secondary" onClick={() => db.auth.signOut()}>Changer d’adresse</button>
+        <p>L’adresse {session.user.email} n’est pas encore enregistrée. Demandez à un gestionnaire le lien d’invitation, et ouvrez-le.</p>
+        <button className="secondary" onClick={signOut}>Changer d’adresse</button>
       </div>
     );
   }

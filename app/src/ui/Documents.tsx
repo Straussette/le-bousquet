@@ -7,6 +7,7 @@ import { MAX_DOCUMENT_BYTES, type DocumentMeta } from '../data/store';
 import { useHouse } from '../house';
 import { BackTitle, Field } from './bits';
 import { fmtLong, fmtShort } from './format';
+import { openInNewTab } from './files';
 
 export const DOC_CATEGORIES: Record<string, string> = {
   impots: 'Impôts et taxes',
@@ -18,20 +19,9 @@ export const DOC_CATEGORIES: Record<string, string> = {
   autre: 'Autre',
 };
 
-/** Opens a document in a new tab. The tab is opened first so phones don't block it. */
 export function useOpenDocument() {
   const h = useHouse();
-  return async (doc: HouseDocument) => {
-    const tab = window.open('', '_blank');
-    try {
-      const url = await h.store.documentUrl(doc);
-      if (tab) tab.location.href = url;
-      else window.location.href = url;
-    } catch (e) {
-      tab?.close();
-      window.alert(`Impossible d’ouvrir le papier : ${e instanceof Error ? e.message : String(e)}`);
-    }
-  };
+  return (doc: HouseDocument) => openInNewTab(() => h.store.documentUrl(doc));
 }
 
 export function Documents() {

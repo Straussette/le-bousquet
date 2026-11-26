@@ -1,5 +1,5 @@
 import { useMemo, useState, type FormEvent } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { addDays, monthOf, todayISO } from '../domain/dates';
 import { formatEuros, parseEuros } from '../domain/money';
 import { splitExpense } from '../domain/split';
@@ -9,6 +9,9 @@ import { BackTitle, Field } from './bits';
 import { CATEGORIES } from './format';
 import { splitLabel } from './Expenses';
 import { LinkedDocuments } from './Documents';
+import { ExpenseFiles } from './files';
+import { addMonths, FREQUENCY_MONTHS } from '../domain/recurring';
+import { periodLabel } from './format';
 
 const centsToInput = (c: number) => (c / 100).toFixed(2).replace('.', ',');
 
@@ -16,20 +19,27 @@ export function ExpenseForm() {
   const h = useHouse();
   const nav = useNavigate();
   const { id } = useParams();
+  const [params] = useSearchParams();
   const existing = h.expenses.find((e) => e.id === id);
+  // A bill of a recurring charge: from the "À saisir" list, or an existing one.
+  const charge = h.charges.find((c) => c.id === (existing ? existing.recurring_id : params.get('charge')));
+  const billPeriod = existing?.recurring_period ?? (charge ? params.get('periode') : null);
+  const billEnd = charge && billPeriod ? addMonths(billPeriod, FREQUENCY_MONTHS[charge.frequency]) : null;
+  const fromCharge = !existing && charge && billPeriod ? charge : null;
   const activeKeys = h.keys.filter((k) => !k.archived || k.id === existing?.key_id);
 
-  const [label, setLabel] = useState(existing?.label ?? '');
+  const [label, setLabel] = useState(existing?.label ?? fromCharge?.label ?? '');
   const [amount, setAmount] = useState(existing ? centsToInput(existing.amount_cents) : '');
   const [spentOn, setSpentOn] = useState(existing?.spent_on ?? todayISO());
-  const [category, setCategory] = useState(existing?.category ?? 'courses');
-  const [paidBy, setPaidBy] = useState(existing?.paid_by ?? h.me.id);
-  const [mode, setMode] = useState<SplitMode>(existing?.split_mode ?? (activeKeys.length ? 'key' : 'equal'));
-  const [keyId, setKeyId] = useState(existing?.key_id ?? activeKeys[0]?.id ?? '');
-  const [customPeriod, setCustomPeriod] = useState(Boolean(existing?.period_start));
-  const [periodStart, setPeriodStart] = useState(existing?.period_start ?? monthOf(spentOn).start);
+  const [category, setCategory] = useState(existing?.category ?? fromCharge?.category ?? 'courses');
+  const [paidBy, setPaidBy] = useState(existing?.paid_by ?? (h.isManager ? fromCharge?.usual_payer : null) ?? h.me.id);
+  const [mode, setMode] = useState<SplitMode>(existing?.split_mode ?? (fromCharge || activeKeys.length ? 'key' : 'equal'));
+  const [keyId, setKeyId] = useState(existing?.key_id ?? fromCharge?.key_id ?? activeKeys[0]?.id ?? '');
+  const [customPeriod, setCustomPeriod] = useState(Boolean(existing?.period_start ?? fromCharge));
+  const [periodStart, setPeriodStart] = useState(existing?.period_start ?? (fromCharge ? billPeriod! : monthOf(spentOn).start));
   // Shown inclusive ("jusqu'au"), stored exclusive.
-  const [periodLast, setPeriodLast] = useState(addDays(existing?.period_end ?? monthOf(spentOn).end, -1));
+  const [periodLast, setPeriodLast] = useState(addDays(existing?.period_end ?? (fromCharge ? billEnd! : monthOf(spentOn).end), -1));
+  const [pending, setPending] = useState<File[]>([]);
   const [weights, setWeights] = useState<Record<string, number>>(() =>
     Object.fromEntries(existing && existing.split_mode !== 'key' ? existing.participants.map((p) => [p.member_id, p.weight]) : [[h.me.id, 1]]));
 
@@ -45,6 +55,8 @@ export function ExpenseForm() {
     participants: mode === 'key' ? [] : Object.entries(weights).filter(([, w]) => w > 0)
       .map(([member_id, w]) => ({ member_id, weight: mode === 'equal' ? 1 : w })),
     created_by: existing?.created_by ?? h.me.id,
+    recurring_id: existing ? existing.recurring_id : fromCharge?.id ?? null,
+    recurring_period: existing ? existing.recurring_period : fromCharge ? billPeriod : null,
   };
   const preview = useMemo(() => cents ? splitExpense(draft, h.keys, h.stays) : null,
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -59,7 +71,8 @@ export function ExpenseForm() {
         <BackTitle>{existing.label}</BackTitle>
         <p className="amount">{formatEuros(existing.amount_cents)}, payé par {h.memberName(existing.paid_by)}</p>
         <p className="muted">{splitLabel(existing, h)}</p>
-        {r.ok ? <SharesList shares={r.shares} /> : <p className="error">{r.reason}</p>}
+        {r.ok ? <><SharesList shares={r.shares} />{r.note && <p className="hint">{r.note}</p>}</> : <p className="error">{r.reason}</p>}
+        <ExpenseFiles expenseId={existing.id} editable={false} />
         <LinkedDocuments expenseId={existing.id} />
         <p className="hint">Seul son auteur ou un gestionnaire peut la modifier.</p>
       </div>
@@ -73,7 +86,11 @@ export function ExpenseForm() {
     ev.preventDefault();
     if (!valid) return;
     const { id: _draftId, ...row } = draft;
-    if (await h.act(() => h.store.saveExpense({ ...row, id: existing?.id }))) nav('/depenses');
+    const ok = await h.act(async () => {
+      const saved = await h.store.saveExpense({ ...row, id: existing?.id });
+      for (const f of pending) await h.store.addExpenseFile(saved, f);
+    });
+    if (ok) nav('/depenses');
   };
   const remove = async () => {
     if (existing && window.confirm('Supprimer cette dépense ?') && await h.act(() => h.store.deleteExpense(existing.id))) nav('/depenses');
@@ -82,7 +99,11 @@ export function ExpenseForm() {
 
   return (
     <form className="page" onSubmit={submit}>
-      <BackTitle>{existing ? 'Modifier la dépense' : 'Nouvelle dépense'}</BackTitle>
+      <BackTitle>{existing ? 'Modifier la dépense' : fromCharge ? `Facture ${fromCharge.label}` : 'Nouvelle dépense'}</BackTitle>
+      {charge && billPeriod && (
+        <p className="info">Facture « {charge.label} » pour {periodLabel(billPeriod, billEnd!)}.
+          {fromCharge?.usual_amount_cents ? ` D’habitude, environ ${formatEuros(fromCharge.usual_amount_cents)}.` : ''}</p>
+      )}
 
       <Field label="Quoi ?"><input required value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Facture EDF, courses, plombier…" /></Field>
       <div className="two">
@@ -156,9 +177,11 @@ export function ExpenseForm() {
         )}
       </fieldset>
 
-      {preview && (preview.ok ? <div className="info"><strong>Chacun paie :</strong><SharesList shares={preview.shares} /></div>
+      {preview && (preview.ok ? <div className="info"><strong>Chacun paie :</strong><SharesList shares={preview.shares} />
+        {preview.note && <p className="hint">{preview.note}</p>}</div>
         : <p className="error">{preview.reason}</p>)}
 
+      <ExpenseFiles expenseId={existing?.id} editable pending={pending} setPending={setPending} />
       {existing && <LinkedDocuments expenseId={existing.id} />}
       <button className="big" type="submit" disabled={!valid}>Enregistrer</button>
       {existing && <button type="button" className="danger" onClick={remove}>Supprimer cette dépense</button>}

@@ -1,5 +1,6 @@
 import { addDays, monthOf, todayISO } from '../domain/dates';
-import type { HouseDocument } from '../domain/types';
+import { addMonths } from '../domain/recurring';
+import type { ExpenseFile, HouseDocument, RecurringCharge, Role } from '../domain/types';
 import type { DocumentMeta, HouseData, New, Store } from './store';
 import { documentPath, newId } from './store';
 
@@ -28,18 +29,20 @@ function seed(): HouseData {
         shares: [{ member_id: 'anne', weight: 1 }, { member_id: 'claire', weight: 1 }, { member_id: 'pierre', weight: 1 }] },
       { id: 'k2', name: 'Les deux sœurs', kind: 'parts', weight_by_people: false, archived: false,
         shares: [{ member_id: 'anne', weight: 1 }, { member_id: 'claire', weight: 1 }] },
-      { id: 'kp', name: 'Électricité et eau (selon la présence)', kind: 'presence', weight_by_people: true, archived: false, shares: [] },
+      { id: 'kp', name: 'Électricité et eau (selon la présence)', kind: 'presence', weight_by_people: true, archived: false, shares: [], fallback_key_id: 'k3' },
     ],
     expenses: [
       { id: 'e1', label: 'Taxe foncière', amount_cents: 124500, spent_on: addDays(month, 1), category: 'impots', paid_by: 'pierre',
-        split_mode: 'key', key_id: 'k3', period_start: null, period_end: null, participants: [], created_by: 'pierre' },
+        split_mode: 'key', key_id: 'k3', period_start: null, period_end: null, participants: [], created_by: 'pierre', recurring_id: null, recurring_period: null },
       { id: 'e2', label: 'Ramonage', amount_cents: 9000, spent_on: addDays(month, 3), category: 'travaux', paid_by: 'claire',
-        split_mode: 'key', key_id: 'k2', period_start: null, period_end: null, participants: [], created_by: 'claire' },
-      { id: 'e3', label: 'Facture EDF', amount_cents: 18640, spent_on: addDays(month, 15), category: 'energie', paid_by: 'anne',
-        split_mode: 'key', key_id: 'kp', period_start: null, period_end: null, participants: [], created_by: 'anne' },
+        split_mode: 'key', key_id: 'k2', period_start: null, period_end: null, participants: [], created_by: 'claire', recurring_id: null, recurring_period: null },
+      { id: 'e3', label: 'EDF', amount_cents: 18640, spent_on: addDays(month, 5), category: 'energie', paid_by: 'anne',
+        split_mode: 'key', key_id: 'kp', period_start: addMonths(month, -2), period_end: month, participants: [], created_by: 'anne',
+        recurring_id: 'c-edf', recurring_period: addMonths(month, -2) },
       { id: 'e4', label: 'Courses au marché de Treignac', amount_cents: 6420, spent_on: addDays(month, 8), category: 'courses', paid_by: 'lea',
         split_mode: 'equal', key_id: null, period_start: null, period_end: null,
-        participants: [{ member_id: 'lea', weight: 1 }, { member_id: 'claire', weight: 1 }], created_by: 'lea' },
+        participants: [{ member_id: 'lea', weight: 1 }, { member_id: 'claire', weight: 1 }], created_by: 'lea',
+        recurring_id: null, recurring_period: null },
     ],
     settlements: [],
     documents: [
@@ -47,6 +50,17 @@ function seed(): HouseData {
         expense_id: 'e1', storage_path: 'd1/exemple.txt', file_name: 'exemple.txt', mime_type: 'text/plain', size_bytes: 0, created_by: 'pierre' },
       { id: 'd2', title: 'Attestation d’assurance habitation', category: 'assurance', doc_date: addDays(month, -40), note: 'Contrat MAIF n° 123', visibility: 'tous',
         expense_id: null, storage_path: 'd2/exemple.txt', file_name: 'exemple.txt', mime_type: 'text/plain', size_bytes: 0, created_by: 'anne' },
+    ],
+    charges: [
+      { id: 'c-edf', label: 'EDF', category: 'energie', frequency: 'bimestriel', first_period: addMonths(month, -4), key_id: 'kp',
+        usual_payer: 'anne', usual_amount_cents: 15000, active: true },
+      { id: 'c-net', label: 'Internet (box)', category: 'internet', frequency: 'mensuel', first_period: addMonths(month, -1), key_id: 'k3',
+        usual_payer: 'claire', usual_amount_cents: 3999, active: true },
+    ],
+    files: [],
+    invites: [
+      { token: '11111111-1111-4111-8111-111111111111', role: 'gestionnaire', revoked: false },
+      { token: '22222222-2222-4222-8222-222222222222', role: 'utilisateur', revoked: false },
     ],
   };
 }
@@ -68,7 +82,12 @@ export class DemoStore implements Store {
       saved = null;
     }
     this.data = saved ?? seed();
-    this.data.documents ??= [];
+    const fresh = seed();
+    this.data.documents ??= fresh.documents;
+    this.data.charges ??= fresh.charges;
+    this.data.files ??= fresh.files;
+    this.data.invites ??= fresh.invites;
+    this.data.expenses = this.data.expenses.map((e) => ({ ...e, recurring_id: e.recurring_id ?? null, recurring_period: e.recurring_period ?? null }));
   }
 
   reset() {
@@ -110,12 +129,47 @@ export class DemoStore implements Store {
     this.persist();
   }
   async saveExpense(e: Parameters<Store['saveExpense']>[0]) {
-    this.data.expenses = this.upsert(this.data.expenses, e);
+    if (e.recurring_id && this.data.expenses.some((x) => x.id !== e.id && x.recurring_id === e.recurring_id && x.recurring_period === e.recurring_period)) {
+      throw new Error('cette facture est déjà saisie');
+    }
+    const id = e.id ?? newId();
+    this.data.expenses = this.upsert(this.data.expenses, { ...e, id });
     this.persist();
+    return id;
   }
   async deleteExpense(id: string) {
     this.data.expenses = this.data.expenses.filter((e) => e.id !== id);
+    this.data.files = this.data.files.filter((f) => f.expense_id !== id);
     this.persist();
+  }
+  async saveCharge(c: Parameters<Store['saveCharge']>[0]) {
+    this.data.charges = this.upsert<RecurringCharge>(this.data.charges, c);
+    this.persist();
+  }
+  async addExpenseFile(expenseId: string, file: File) {
+    const id = newId();
+    const storage_path = `${expenseId}/${documentPath(id, file.name)}`;
+    demoFiles.set(storage_path, file);
+    const f: ExpenseFile = { id, expense_id: expenseId, storage_path, file_name: file.name, mime_type: file.type || 'application/octet-stream', size_bytes: file.size, created_by: null };
+    this.data.files = [...this.data.files, f];
+    this.persist();
+  }
+  async deleteExpenseFile(f: ExpenseFile) {
+    demoFiles.delete(f.storage_path);
+    this.data.files = this.data.files.filter((x) => x.id !== f.id);
+    this.persist();
+  }
+  async expenseFileUrl(f: ExpenseFile) {
+    return this.blobUrl(f.storage_path, f.file_name);
+  }
+  async rotateInvite(role: Role) {
+    this.data.invites = [...this.data.invites.map((i) => (i.role === role ? { ...i, revoked: true } : i)), { token: newId(), role, revoked: false }];
+    this.persist();
+  }
+  private blobUrl(path: string, title: string) {
+    const blob = demoFiles.get(path)
+      ?? new Blob([`Exemple de la démo : « ${title} ».\nEn démo, les fichiers ajoutés ne sont gardés que jusqu’au rechargement de la page.`], { type: 'text/plain;charset=utf-8' });
+    return URL.createObjectURL(blob);
   }
   async saveSettlement(s: Parameters<Store['saveSettlement']>[0]) {
     this.data.settlements = this.upsert(this.data.settlements, s);
@@ -143,8 +197,6 @@ export class DemoStore implements Store {
     this.persist();
   }
   async documentUrl(doc: HouseDocument) {
-    const blob = demoFiles.get(doc.storage_path)
-      ?? new Blob([`Exemple de la démo : « ${doc.title} ».\nEn démo, les fichiers ajoutés ne sont gardés que jusqu’au rechargement de la page.`], { type: 'text/plain;charset=utf-8' });
-    return URL.createObjectURL(blob);
+    return this.blobUrl(doc.storage_path, doc.title);
   }
 }

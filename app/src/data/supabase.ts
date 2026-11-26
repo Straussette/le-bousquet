@@ -1,12 +1,13 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import type { Expense, HouseDocument, SplitKey } from '../domain/types';
+import type { Expense, ExpenseFile, HouseDocument, RecurringCharge, Role, SplitKey } from '../domain/types';
 import type { DocumentMeta, HouseData, New, Store } from './store';
 import { documentPath, newId } from './store';
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
 
-export const supabase: SupabaseClient | null = url && anonKey ? createClient(url, anonKey) : null;
+// PKCE: the e-mail link comes back with ?code=…, which leaves the app's #/ routes alone.
+export const supabase: SupabaseClient | null = url && anonKey ? createClient(url, anonKey, { auth: { flowType: 'pkce' } }) : null;
 
 /** Insert when the row is new, update otherwise: RLS has separate insert and update rules. */
 async function put(db: SupabaseClient, table: string, row: Record<string, unknown> & { id?: string }): Promise<string> {
@@ -30,22 +31,28 @@ export class SupabaseStore implements Store {
   constructor(private db: SupabaseClient) {}
 
   async load(): Promise<HouseData> {
-    const [members, stays, keys, expenses, settlements, documents] = await Promise.all([
+    const [members, stays, keys, expenses, settlements, documents, charges, files, invites] = await Promise.all([
       this.db.from('members').select('id, display_name, role, email, user_id, color').order('created_at'),
       this.db.from('stays').select('*').order('arrival'),
       this.db.from('split_keys').select('*, shares:split_key_shares(member_id, weight)').order('created_at'),
       this.db.from('expenses').select('*, participants:expense_participants(member_id, weight)').order('spent_on', { ascending: false }),
       this.db.from('settlements').select('*').order('paid_on', { ascending: false }),
       this.db.from('documents').select('*').order('doc_date', { ascending: false }),
+      this.db.from('recurring_charges').select('*').order('created_at'),
+      this.db.from('expense_files').select('*').order('created_at'),
+      this.db.from('invites').select('token, role, revoked').eq('revoked', false),
     ]);
     const num = <T extends { weight: unknown }>(xs: T[]) => xs.map((x) => ({ ...x, weight: Number(x.weight) }));
     return {
       members: check(members),
       stays: check(stays),
-      keys: (check(keys) as SplitKey[]).map((k) => ({ ...k, shares: num(k.shares) })),
+      keys: (check(keys) as SplitKey[]).map((k) => ({ ...k, fallback_key_id: k.fallback_key_id ?? null, shares: num(k.shares) })),
       expenses: (check(expenses) as Expense[]).map((e) => ({ ...e, amount_cents: Number(e.amount_cents), participants: num(e.participants) })),
       settlements: (check(settlements) as { amount_cents: unknown }[]).map((s) => ({ ...s, amount_cents: Number(s.amount_cents) })),
       documents: (check(documents) as HouseDocument[]).map((d) => ({ ...d, size_bytes: Number(d.size_bytes) })),
+      charges: (check(charges) as RecurringCharge[]).map((c) => ({ ...c, usual_amount_cents: c.usual_amount_cents === null ? null : Number(c.usual_amount_cents) })),
+      files: (check(files) as ExpenseFile[]).map((f) => ({ ...f, size_bytes: Number(f.size_bytes) })),
+      invites: check(invites),
     } as HouseData;
   }
 
@@ -77,6 +84,34 @@ export class SupabaseStore implements Store {
     if (e.split_mode !== 'key' && participants.length) {
       check(await this.db.from('expense_participants').insert(participants.map((p) => ({ ...p, expense_id: id }))));
     }
+    return id;
+  }
+  async saveCharge(c: New<RecurringCharge>) {
+    await put(this.db, 'recurring_charges', c);
+  }
+  async addExpenseFile(expenseId: string, file: File) {
+    const id = newId();
+    const path = `${expenseId}/${documentPath(id, file.name)}`;
+    const type = file.type || 'application/octet-stream';
+    check(await this.db.storage.from('receipts').upload(path, file, { contentType: type }));
+    const r = await this.db.from('expense_files').insert({
+      id, expense_id: expenseId, storage_path: path, file_name: file.name, mime_type: type, size_bytes: file.size, created_by: await this.myMemberId(),
+    });
+    if (r.error) {
+      await this.db.storage.from('receipts').remove([path]);
+      throw new Error(r.error.message);
+    }
+  }
+  async deleteExpenseFile(f: ExpenseFile) {
+    check(await this.db.storage.from('receipts').remove([f.storage_path]));
+    check(await this.db.from('expense_files').delete().eq('id', f.id));
+  }
+  async expenseFileUrl(f: ExpenseFile) {
+    return check(await this.db.storage.from('receipts').createSignedUrl(f.storage_path, 600)).signedUrl;
+  }
+  async rotateInvite(role: Role) {
+    check(await this.db.from('invites').update({ revoked: true }).eq('role', role).eq('revoked', false));
+    check(await this.db.from('invites').insert({ role, created_by: await this.myMemberId() }));
   }
   async deleteExpense(id: string) {
     check(await this.db.from('expenses').delete().eq('id', id));

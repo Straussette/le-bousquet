@@ -1,4 +1,4 @@
-import type { Expense, HouseDocument, Member, Settlement, SplitKey, Stay } from '../domain/types';
+import type { Expense, ExpenseFile, HouseDocument, Invite, Member, RecurringCharge, Role, Settlement, SplitKey, Stay } from '../domain/types';
 
 export interface HouseData {
   members: Member[];
@@ -7,6 +7,10 @@ export interface HouseData {
   expenses: Expense[];
   settlements: Settlement[];
   documents: HouseDocument[];
+  charges: RecurringCharge[];
+  files: ExpenseFile[];
+  /** Readable by managers only. */
+  invites: Invite[];
 }
 
 export type New<T extends { id: string }> = Omit<T, 'id'> & { id?: string };
@@ -19,10 +23,17 @@ export interface Store {
   saveStay(s: New<Stay>): Promise<void>;
   deleteStay(id: string): Promise<void>;
   saveKey(k: New<SplitKey>): Promise<void>;
-  saveExpense(e: New<Expense>): Promise<void>;
+  /** Returns the expense id. */
+  saveExpense(e: New<Expense>): Promise<string>;
   deleteExpense(id: string): Promise<void>;
   saveSettlement(s: New<Settlement>): Promise<void>;
   deleteSettlement(id: string): Promise<void>;
+  saveCharge(c: New<RecurringCharge>): Promise<void>;
+  addExpenseFile(expenseId: string, file: File): Promise<void>;
+  deleteExpenseFile(f: ExpenseFile): Promise<void>;
+  expenseFileUrl(f: ExpenseFile): Promise<string>;
+  /** Revokes the role's current link and creates a new one. */
+  rotateInvite(role: Role): Promise<void>;
   /** Uploads the file then records the document. */
   addDocument(meta: DocumentMeta, file: File): Promise<void>;
   updateDocument(id: string, meta: DocumentMeta): Promise<void>;

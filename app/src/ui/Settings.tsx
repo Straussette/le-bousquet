@@ -2,6 +2,8 @@ import { useState, type FormEvent } from 'react';
 import type { Member, Role, SplitKey } from '../domain/types';
 import { useHouse } from '../house';
 import { Dot, Field } from './bits';
+import { Charges } from './Charges';
+import { Invitations } from './Invitations';
 
 const COLORS = ['#b5651d', '#5b7f4b', '#4a6b8a', '#a8517a', '#8a7a2e', '#6d5a99', '#c0504d', '#2f8a86', '#7a6a5a'];
 
@@ -15,6 +17,8 @@ export function Settings() {
   return (
     <div className="page">
       <h1>Réglages</h1>
+
+      <Invitations />
 
       <section className="card">
         <h2>Membres</h2>
@@ -53,6 +57,8 @@ export function Settings() {
         {editKey ? <KeyForm k={editKey === 'new' ? null : editKey} onDone={() => setEditKey(null)} />
           : <button className="secondary" onClick={() => setEditKey('new')}>Ajouter une clé</button>}
       </section>
+
+      <Charges />
     </div>
   );
 }
@@ -107,6 +113,8 @@ function KeyForm({ k, onDone }: { k: SplitKey | null; onDone: () => void }) {
   const [kind, setKind] = useState<SplitKey['kind']>(k?.kind ?? 'parts');
   const [byPeople, setByPeople] = useState(k?.weight_by_people ?? true);
   const [archived, setArchived] = useState(k?.archived ?? false);
+  const partKeys = h.keys.filter((x) => x.kind === 'parts' && x.id !== k?.id && (!x.archived || x.id === k?.fallback_key_id));
+  const [fallback, setFallback] = useState(k?.fallback_key_id ?? (k ? '' : partKeys[0]?.id ?? ''));
   const [weights, setWeights] = useState<Record<string, number>>(() =>
     Object.fromEntries((k?.shares ?? h.members.filter((m) => m.role === 'gestionnaire').map((m) => ({ member_id: m.id, weight: 1 })))
       .map((s) => [s.member_id, s.weight])));
@@ -120,6 +128,7 @@ function KeyForm({ k, onDone }: { k: SplitKey | null; onDone: () => void }) {
     if (!valid) return;
     const ok = await h.act(() => h.store.saveKey({
       id: k?.id, name: name.trim(), kind, weight_by_people: byPeople, archived, shares: kind === 'parts' ? shares : [],
+      fallback_key_id: kind === 'presence' ? fallback || null : null,
     }));
     if (ok) onDone();
   };
@@ -154,6 +163,12 @@ function KeyForm({ k, onDone }: { k: SplitKey | null; onDone: () => void }) {
           <p className="hint">Chacun paie selon les nuits passées sur place pendant la période de la dépense (par défaut, son mois). Tout le monde est concerné, utilisateurs compris.</p>
           <label className="check"><input type="checkbox" checked={byPeople} onChange={(e) => setByPeople(e.target.checked)} />
             Compter les personnes (une venue à 4 pendant 2 nuits compte 8)</label>
+          <Field label="Si personne n’est venu pendant la période" hint="Les abonnements se paient même quand la maison est vide.">
+            <select value={fallback} onChange={(e) => setFallback(e.target.value)}>
+              <option value="">Ne pas répartir (à corriger à la main)</option>
+              {partKeys.map((x) => <option key={x.id} value={x.id}>Répartir selon « {x.name} »</option>)}
+            </select>
+          </Field>
         </>
       )}
       {k && <label className="check"><input type="checkbox" checked={archived} onChange={(e) => setArchived(e.target.checked)} />

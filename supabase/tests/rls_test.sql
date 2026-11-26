@@ -135,4 +135,116 @@ do $$ begin
   assert (select count(*) from documents where visibility = 'tous') = 1, 'Léa changed no document';
 end $$;
 
+-- Invitation links.
+set role authenticated;
+set request.jwt.claim.sub = '10000000-0000-0000-0000-00000000000a';
+insert into invites (token, role) values
+  ('40000000-0000-0000-0000-000000000001', 'utilisateur'),
+  ('40000000-0000-0000-0000-000000000002', 'gestionnaire');
+do $$ begin
+  begin
+    insert into invites (role) values ('utilisateur');
+    raise exception 'only one active link per role';
+  exception when unique_violation then null;
+  end;
+end $$;
+set request.jwt.claim.sub = '10000000-0000-0000-0000-00000000000b';
+do $$ begin
+  assert (select count(*) from invites) = 0, 'utilisateurs cannot read links';
+end $$;
+reset role;
+insert into auth.users (id, email) values ('10000000-0000-0000-0000-0000000000c1', 'cousin@example.org'),
+  ('10000000-0000-0000-0000-0000000000c2', 'tante@example.org'), ('10000000-0000-0000-0000-0000000000c3', 'tom@example.org');
+set role authenticated;
+set request.jwt.claim.sub = '10000000-0000-0000-0000-0000000000c1';
+do $$ begin
+  begin
+    perform join_house('40000000-0000-0000-0000-0000000000ff', 'Cousin');
+    raise exception 'unknown link must fail';
+  exception when invalid_parameter_value then null;
+  end;
+  assert join_house('40000000-0000-0000-0000-000000000001', ' Jules ') is not null, 'cousin joins';
+  assert (select role from members where user_id = auth.uid()) = 'utilisateur', 'as utilisateur';
+  assert (select display_name from members where user_id = auth.uid()) = 'Jules', 'trimmed name';
+  assert join_house('40000000-0000-0000-0000-000000000002', 'Jules') = current_member_id(), 'joining twice keeps the member';
+  assert (select role from members where user_id = auth.uid()) = 'utilisateur', 'second link does not promote';
+end $$;
+set request.jwt.claim.sub = '10000000-0000-0000-0000-0000000000c2';
+do $$ begin
+  perform join_house('40000000-0000-0000-0000-000000000002', 'Tante');
+  assert is_gestionnaire(), 'tante joins as gestionnaire';
+end $$;
+-- Tom was added by e-mail as utilisateur: the gestionnaire link links his record, keeps his role.
+set request.jwt.claim.sub = '10000000-0000-0000-0000-0000000000c3';
+do $$ begin
+  perform join_house('40000000-0000-0000-0000-000000000002', 'Thomas');
+  assert (select display_name || '/' || role from members where user_id = auth.uid()) = 'Tom/utilisateur', 'existing record reused';
+end $$;
+reset role;
+update invites set revoked = true where role = 'utilisateur';
+insert into auth.users (id, email) values ('10000000-0000-0000-0000-0000000000c4', 'late2@example.org');
+set role authenticated;
+set request.jwt.claim.sub = '10000000-0000-0000-0000-0000000000c4';
+do $$ begin
+  begin
+    perform join_house('40000000-0000-0000-0000-000000000001', 'Late');
+    raise exception 'revoked link must fail';
+  exception when invalid_parameter_value then null;
+  end;
+end $$;
+
+-- Recurring charges and receipts.
+set request.jwt.claim.sub = '10000000-0000-0000-0000-00000000000a';
+insert into recurring_charges (id, label, frequency, first_period, key_id) values
+  ('50000000-0000-0000-0000-000000000001', 'EDF', 'bimestriel', '2026-01-01', '30000000-0000-0000-0000-000000000001');
+insert into expenses (id, label, amount_cents, spent_on, paid_by, split_mode, key_id, created_by, recurring_id, recurring_period)
+values ('20000000-0000-0000-0000-000000000002', 'EDF', 9000, '2026-03-05', '00000000-0000-0000-0000-00000000000a', 'key',
+  '30000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-00000000000a', '50000000-0000-0000-0000-000000000001', '2026-01-01');
+do $$ begin
+  begin
+    insert into expenses (label, amount_cents, spent_on, paid_by, split_mode, key_id, recurring_id, recurring_period)
+    values ('EDF bis', 1, '2026-03-05', '00000000-0000-0000-0000-00000000000a', 'key',
+      '30000000-0000-0000-0000-000000000001', '50000000-0000-0000-0000-000000000001', '2026-01-01');
+    raise exception 'one bill per period';
+  exception when unique_violation then null;
+  end;
+end $$;
+insert into storage.objects (bucket_id, name) values ('receipts', '20000000-0000-0000-0000-000000000002/f1/edf.pdf');
+insert into expense_files (expense_id, storage_path, file_name) values
+  ('20000000-0000-0000-0000-000000000002', '20000000-0000-0000-0000-000000000002/f1/edf.pdf', 'edf.pdf');
+
+set request.jwt.claim.sub = '10000000-0000-0000-0000-00000000000b';
+insert into expenses (id, label, amount_cents, spent_on, paid_by, split_mode, created_by)
+values ('20000000-0000-0000-0000-000000000003', 'Pain', 500, '2026-07-03', '00000000-0000-0000-0000-00000000000b', 'equal', '00000000-0000-0000-0000-00000000000b');
+insert into storage.objects (bucket_id, name) values ('receipts', '20000000-0000-0000-0000-000000000003/f2/ticket.jpg');
+insert into expense_files (expense_id, storage_path, file_name) values
+  ('20000000-0000-0000-0000-000000000003', '20000000-0000-0000-0000-000000000003/f2/ticket.jpg', 'ticket.jpg');
+do $$ begin
+  assert (select count(*) from recurring_charges) = 1, 'Léa reads charges';
+  assert (select count(*) from expense_files) = 2, 'Léa reads all receipts';
+  assert (select count(*) from storage.objects where bucket_id = 'receipts') = 2, 'Léa reads receipt files';
+  begin
+    insert into storage.objects (bucket_id, name) values ('receipts', '20000000-0000-0000-0000-000000000002/x/hack.pdf');
+    raise exception 'Léa must not attach to Anne''s expense';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    insert into storage.objects (bucket_id, name) values ('receipts', 'not-a-uuid/x.pdf');
+    raise exception 'bad path must be refused';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    insert into recurring_charges (label, frequency, first_period, key_id) values ('X', 'annuel', '2026-01-01', '30000000-0000-0000-0000-000000000001');
+    raise exception 'Léa must not create charges';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+delete from expense_files where file_name = 'edf.pdf';
+delete from storage.objects where name like '20000000-0000-0000-0000-000000000002/%';
+reset role;
+do $$ begin
+  assert (select count(*) from expense_files) = 2, 'Léa removed no file of Anne';
+  assert (select count(*) from storage.objects where bucket_id = 'receipts') = 2, 'Léa deleted no receipt of Anne';
+end $$;
+
 \echo 'RLS tests passed'

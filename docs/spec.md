@@ -17,7 +17,15 @@ Un **membre** est une personne de la famille. Il peut exister sans compte (le fr
 | Gestionnaire | les 3 copropriétaires | tout : membres, clés de répartition, séjours et dépenses de tout le monde |
 | Utilisateur | la génération suivante | ses séjours, ses dépenses, voir tout le reste |
 
-Un gestionnaire invite un membre en saisissant son e-mail. À sa première connexion avec cet e-mail, le compte est rattaché au membre. Un e-mail inconnu ne voit rien.
+### Inscription par lien
+
+- Il existe **un lien d'invitation par rôle** : un lien gestionnaire et un lien utilisateur. On envoie le bon lien à chacun (« je fais le tri »).
+- En ouvrant le lien, la personne donne son e-mail, reçoit un **code à 6 chiffres** (et un lien) par e-mail, puis tape son prénom : elle arrive dans l'app avec le rôle du lien.
+- Le code sert surtout à l'app installée sur l'écran d'accueil : sur iPhone, un lien reçu par e-mail s'ouvre dans Safari, pas dans l'app installée.
+- Un gestionnaire peut **régénérer** un lien : l'ancien ne marche plus, les personnes déjà inscrites gardent leur accès. Seuls les gestionnaires voient les liens.
+- Ouvrir un second lien ne change pas le rôle de quelqu'un de déjà inscrit. Un gestionnaire change les rôles dans Réglages → Membres.
+- Un gestionnaire peut aussi ajouter un membre à la main, avec ou sans e-mail (le frère qui ne se connecte jamais). S'il se connecte un jour avec cet e-mail, il retrouve sa fiche et son rôle.
+- Une adresse qui n'a ni lien ni fiche ne voit rien.
 
 ## Calendrier des séjours
 
@@ -43,7 +51,7 @@ Les parts des copropriétaires changent selon les dépenses (1/3 chacun, ou 50/5
 Deux sortes de clés :
 
 - **Parts fixes** : une part par membre. Exemples : « Les trois propriétaires » (1, 1, 1), « Les deux sœurs » (1, 1).
-- **Selon la présence** : au prorata des nuits passées sur place pendant une période donnée, utilisateurs compris. Une option compte les personnes (personnes × nuits) plutôt que les nuits du séjour. Exemple : « Électricité et eau ». Une dépense répartie ainsi précise sa période (par défaut, le mois de la dépense). Si personne n'est venu pendant la période, la dépense ne peut pas être répartie : l'app le signale.
+- **Selon la présence** : au prorata des nuits passées sur place pendant une période donnée, utilisateurs compris. Une option compte les personnes (personnes × nuits) plutôt que les nuits du séjour. Exemple : « Électricité et eau ». Une dépense répartie ainsi précise sa période (par défaut, le mois de la dépense). Si personne n'est venu pendant la période, la dépense est répartie selon une **clé de secours** à parts fixes choisie sur la clé (par exemple « Les trois propriétaires » : les abonnements se paient même maison vide). Sans clé de secours, l'app signale que la dépense ne peut pas être répartie.
 
 Internet, assurance et le reste : ce sont les gestionnaires qui choisissent la clé, et ils peuvent la changer quand ils veulent.
 
@@ -52,6 +60,17 @@ Modifier les parts d'une clé change aussi les dépenses passées qui l'utilisen
 ### Arrondis
 
 Les montants sont gérés en centimes. Les centimes qui restent après la division vont aux parts les plus grandes (méthode du plus fort reste), pour que la somme des parts fasse toujours le montant exact.
+
+### Justificatifs
+
+On peut joindre un ou plusieurs fichiers à une dépense (ticket, facture, contrat d'abonnement), en PDF ou en photo, 20 Mo au plus chacun. Tout le monde les voit ; les ajoute ou les retire celui qui peut modifier la dépense (son auteur ou un gestionnaire).
+
+### Charges récurrentes
+
+- Les gestionnaires déclarent les charges qui reviennent : EDF, eau, internet, assurance… avec leur rythme (tous les mois, deux mois, trois mois, six mois, ans), le mois de départ, la clé de répartition, qui la paie d'habitude, et un montant habituel facultatif.
+- **Le montant varie** : l'app ne crée rien toute seule. Elle affiche en haut des Dépenses les **factures à saisir** (périodes commencées depuis moins d'un an et pas encore saisies). Un geste ouvre la dépense préremplie : nom, catégorie, payeur, clé, période couverte par la facture ; il ne reste qu'à taper le montant.
+- Avec une clé « selon la présence », la facture est répartie selon les venues de la période qu'elle couvre (septembre-octobre pour une facture bimestrielle), pas selon le mois où elle est payée.
+- Une période ne peut avoir qu'une facture. Une charge arrêtée ne demande plus rien.
 
 ## Soldes et remboursements
 
@@ -79,7 +98,6 @@ Un espace pour la paperasse de la maison : taxe foncière, assurance, factures i
 
 ## Hors version 1 (étapes suivantes)
 
-- Charges récurrentes préréglées (EDF, eau, internet, assurance).
 - Infos et tutos : « Ouvrir la maison », « Fermer la maison » en listes à cocher, infos pratiques.
 - Souvenirs : album photo partagé.
 - Notifications (« Claire arrive vendredi »).
