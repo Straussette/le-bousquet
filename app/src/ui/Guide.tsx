@@ -5,6 +5,7 @@ import type { Store } from '../data/store';
 import { linkify } from '../domain/text';
 import { useHouse } from '../house';
 import { BackTitle, Field } from './bits';
+import { ask, tell } from './dialog';
 
 // Order of the guide; the last one also catches unknown categories.
 export const INFO_CATEGORIES: Record<string, string> = {
@@ -111,7 +112,7 @@ export function GuideView({ guide }: { guide: PublicGuide }) {
           ))}
         </section>
       )}
-      <p className="hint center no-print">Bon séjour ! <button className="link" onClick={() => window.print()}>Imprimer ce livret</button></p>
+      <p className="hint center no-print">Bon séjour !{!import.meta.env.VITE_EMBEDDED && <> <button className="link" onClick={() => window.print()}>Imprimer ce livret</button></>}</p>
     </div>
   );
 }
@@ -214,7 +215,7 @@ function ShareCard() {
       setCopied(true);
       setTimeout(() => setCopied(false), 2500);
     } catch {
-      window.prompt('Copiez ce lien :', url);
+      void tell(`Copiez ce lien :\n${url}`);
     }
   };
 
@@ -226,11 +227,11 @@ function ShareCard() {
           <input readOnly value={url} aria-label="Lien du livret" onFocus={(e) => e.target.select()} />
           <div className="row-buttons">
             <button onClick={() => void share()}>{copied ? 'Lien copié' : 'Envoyer le lien'}</button>
-            {h.isManager && <button className="secondary" onClick={() => {
-              if (window.confirm('L’ancien lien ne marchera plus. Continuer ?')) void h.act(() => h.store.setGuideLink(true));
+            {h.isManager && <button className="secondary" onClick={async () => {
+              if (await ask('L’ancien lien ne marchera plus. Continuer ?')) void h.act(() => h.store.setGuideLink(true));
             }}>Nouveau lien</button>}
-            {h.isManager && <button className="secondary" onClick={() => {
-              if (window.confirm('Plus personne ne pourra ouvrir le livret sans compte. Continuer ?')) void h.act(() => h.store.setGuideLink(false));
+            {h.isManager && <button className="secondary" onClick={async () => {
+              if (await ask('Plus personne ne pourra ouvrir le livret sans compte. Continuer ?')) void h.act(() => h.store.setGuideLink(false));
             }}>Couper le lien</button>}
           </div>
         </>
@@ -294,7 +295,7 @@ function ItemForm({ item, kind, count, onDone }: { item: GuideItem | null; kind:
     if (ok) onDone();
   };
   const remove = async () => {
-    if (item && window.confirm(`Supprimer « ${item.title} » ?`) && await h.act(() => h.store.deleteGuideItem(item.id))) onDone();
+    if (item && await ask(`Supprimer « ${item.title} » ?`) && await h.act(() => h.store.deleteGuideItem(item.id))) onDone();
   };
 
   return (

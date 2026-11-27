@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { Role } from '../domain/types';
 import { useHouse } from '../house';
+import { ask, tell } from './dialog';
 
 export function inviteUrl(token: string): string {
   return `${window.location.origin}${window.location.pathname}#/rejoindre/${token}`;
@@ -31,7 +32,7 @@ export function Invitations() {
       setCopied(role);
       setTimeout(() => setCopied(null), 2500);
     } catch {
-      window.prompt('Copiez ce lien :', url);
+      void tell(`Copiez ce lien :\n${url}`);
     }
   };
 
@@ -51,8 +52,8 @@ export function Invitations() {
                 <input readOnly value={url} aria-label={title} onFocus={(e) => e.target.select()} />
                 <div className="row-buttons">
                   <button type="button" onClick={() => void share(role, url)}>{copied === role ? 'Lien copié' : 'Envoyer le lien'}</button>
-                  <button type="button" className="secondary" onClick={() => {
-                    if (window.confirm('L’ancien lien ne marchera plus (les personnes déjà inscrites gardent leur accès). Continuer ?')) void h.act(() => h.store.rotateInvite(role));
+                  <button type="button" className="secondary" onClick={async () => {
+                    if (await ask('L’ancien lien ne marchera plus (les personnes déjà inscrites gardent leur accès). Continuer ?')) void h.act(() => h.store.rotateInvite(role));
                   }}>Nouveau lien</button>
                 </div>
               </>

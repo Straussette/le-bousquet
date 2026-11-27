@@ -2,6 +2,7 @@ import { useRef } from 'react';
 import { MAX_DOCUMENT_BYTES } from '../data/store';
 import type { ExpenseFile } from '../domain/types';
 import { useHouse } from '../house';
+import { ask, tell } from './dialog';
 
 /** Opens a file in a new tab. The tab is opened before the link is fetched so phones don't block it. */
 export async function openInNewTab(getUrl: () => Promise<string>) {
@@ -9,10 +10,19 @@ export async function openInNewTab(getUrl: () => Promise<string>) {
   try {
     const url = await getUrl();
     if (tab) tab.location.href = url;
-    else window.location.href = url;
+    else {
+      // Pop-ups refused: a plain link click, which never navigates the app itself away.
+      const a = document.createElement('a');
+      a.href = url;
+      a.target = '_blank';
+      a.rel = 'noreferrer';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
   } catch (e) {
     tab?.close();
-    window.alert(`Impossible d’ouvrir le fichier : ${e instanceof Error ? e.message : String(e)}`);
+    void tell(`Impossible d’ouvrir le fichier : ${e instanceof Error ? e.message : String(e)}`);
   }
 }
 
@@ -43,7 +53,7 @@ export function ExpenseFiles({ expenseId, editable, pending, setPending }: {
     if (!files.length) return;
     const big = tooBig(files);
     if (big) {
-      window.alert(`« ${big.name} » dépasse 20 Mo.`);
+      void tell(`« ${big.name} » dépasse 20 Mo.`);
       return;
     }
     if (expenseId) {
@@ -52,8 +62,8 @@ export function ExpenseFiles({ expenseId, editable, pending, setPending }: {
       });
     } else setPending?.([...(pending ?? []), ...files]);
   };
-  const remove = (f: ExpenseFile) => {
-    if (window.confirm(`Retirer « ${f.file_name} » ?`)) void h.act(() => h.store.deleteExpenseFile(f));
+  const remove = async (f: ExpenseFile) => {
+    if (await ask(`Retirer « ${f.file_name} » ?`)) void h.act(() => h.store.deleteExpenseFile(f));
   };
 
   return (

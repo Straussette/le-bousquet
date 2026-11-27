@@ -16,6 +16,7 @@ import { GuideEditor, PublicGuidePage } from './ui/Guide';
 import { captureInvite, clearInvite, pendingInvite } from './invite';
 import { Settings } from './ui/Settings';
 import { StayForm } from './ui/StayForm';
+import { ask } from './ui/dialog';
 
 captureInvite();
 
@@ -109,7 +110,7 @@ function DemoBar() {
         {h.members.map((m) => <option key={m.id} value={m.id}>{m.display_name} ({m.role})</option>)}
       </select>
       <button className="link" onClick={async () => {
-        if (!window.confirm('Remettre les données d’exemple ?')) return;
+        if (!await ask('Remettre les données d’exemple ?')) return;
         (h.store as DemoStore).reset();
         await h.reload();
       }}>Réinitialiser</button>

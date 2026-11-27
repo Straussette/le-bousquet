@@ -7,6 +7,10 @@ import { documentPath, newId } from './store';
 const STORAGE = 'le-bousquet-demo-v1';
 
 function seed(): HouseData {
+  return withPreviewGuide(baseSeed());
+}
+
+function baseSeed(): HouseData {
   const today = todayISO();
   const month = monthOf(today).start;
   const m = (id: string, display_name: string, role: 'gestionnaire' | 'utilisateur', color: string) =>
@@ -90,6 +94,28 @@ function seed(): HouseData {
       ],
     },
   };
+}
+
+/**
+ * A preview build may carry a real guide (VITE_DEMO_GUIDE, JSON { settings, items }) given at build
+ * time from outside the repository, so the family can review their own text in the demo.
+ */
+function withPreviewGuide(data: HouseData): HouseData {
+  const raw = import.meta.env.VITE_DEMO_GUIDE as string | undefined;
+  if (!raw) return data;
+  try {
+    const g = JSON.parse(raw) as { settings?: Partial<GuideSettings>; items?: Omit<GuideItem, 'id'>[] };
+    const recos = data.guide.items.filter((i) => i.kind === 'reco');
+    return {
+      ...data,
+      guide: {
+        settings: { ...data.guide.settings, latitude: null, longitude: null, access: '', ...g.settings },
+        items: [...(g.items ?? []).map((i, n) => ({ ...i, id: `p${n}` })), ...recos],
+      },
+    };
+  } catch {
+    return data;
+  }
 }
 
 // Demo files are kept in memory only: they disappear when the page reloads.

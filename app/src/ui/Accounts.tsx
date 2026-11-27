@@ -5,6 +5,7 @@ import { formatEuros, parseEuros } from '../domain/money';
 import { canRecordSettlement, useHouse } from '../house';
 import { Dot, Field } from './bits';
 import { fmtShort } from './format';
+import { ask } from './dialog';
 
 export function Accounts() {
   const h = useHouse();
@@ -55,8 +56,8 @@ export function Accounts() {
               <li key={`${t.from}-${t.to}`} className="spread">
                 <span><strong>{h.memberName(t.from)}</strong> verse <strong>{formatEuros(t.amount_cents)}</strong> à <strong>{h.memberName(t.to)}</strong></span>
                 {canRecordSettlement(h.me, { from_member: t.from }) && (
-                  <button className="small-button" onClick={() => {
-                    if (window.confirm(`${h.memberName(t.from)} a bien versé ${formatEuros(t.amount_cents)} à ${h.memberName(t.to)} ?`)) void record(t.from, t.to, t.amount_cents);
+                  <button className="small-button" onClick={async () => {
+                    if (await ask(`${h.memberName(t.from)} a bien versé ${formatEuros(t.amount_cents)} à ${h.memberName(t.to)} ?`)) void record(t.from, t.to, t.amount_cents);
                   }}>C’est fait</button>
                 )}
               </li>
@@ -77,8 +78,8 @@ export function Accounts() {
                 <span>
                   {formatEuros(s.amount_cents)}
                   {(h.isManager || s.created_by === h.me.id) && (
-                    <button className="link" aria-label="Annuler ce remboursement" onClick={() => {
-                      if (window.confirm('Annuler ce remboursement ?')) void h.act(() => h.store.deleteSettlement(s.id));
+                    <button className="link" aria-label="Annuler ce remboursement" onClick={async () => {
+                      if (await ask('Annuler ce remboursement ?')) void h.act(() => h.store.deleteSettlement(s.id));
                     }}> ✕</button>
                   )}
                 </span>

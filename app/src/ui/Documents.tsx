@@ -8,6 +8,7 @@ import { useHouse } from '../house';
 import { BackTitle, Field } from './bits';
 import { fmtLong, fmtShort } from './format';
 import { openInNewTab } from './files';
+import { ask } from './dialog';
 
 export const DOC_CATEGORIES: Record<string, string> = {
   impots: 'Impôts et taxes',
@@ -111,7 +112,7 @@ export function DocumentForm() {
   };
 
   const remove = async () => {
-    if (existing && window.confirm(`Supprimer « ${existing.title} » et son fichier ?`) && await h.act(() => h.store.deleteDocument(existing))) nav('/papiers');
+    if (existing && await ask(`Supprimer « ${existing.title} » et son fichier ?`) && await h.act(() => h.store.deleteDocument(existing))) nav('/papiers');
   };
 
   return (

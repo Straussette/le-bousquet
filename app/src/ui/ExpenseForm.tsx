@@ -12,6 +12,7 @@ import { LinkedDocuments } from './Documents';
 import { ExpenseFiles } from './files';
 import { addMonths, FREQUENCY_MONTHS } from '../domain/recurring';
 import { periodLabel } from './format';
+import { ask } from './dialog';
 
 const centsToInput = (c: number) => (c / 100).toFixed(2).replace('.', ',');
 
@@ -100,7 +101,7 @@ export function ExpenseForm() {
     if (ok) nav('/depenses');
   };
   const remove = async () => {
-    if (existing && window.confirm('Supprimer cette dépense ?') && await h.act(() => h.store.deleteExpense(existing.id))) nav('/depenses');
+    if (existing && await ask('Supprimer cette dépense ?') && await h.act(() => h.store.deleteExpense(existing.id))) nav('/depenses');
   };
   const toggle = (mid: string, on: boolean) => setWeights((w) => ({ ...w, [mid]: on ? (w[mid] || 1) : 0 }));
 

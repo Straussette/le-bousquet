@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { Expense, Member, Settlement, Stay } from './domain/types';
 import type { HouseData, Store } from './data/store';
+import { tell } from './ui/dialog';
 
 interface House extends HouseData {
   store: Store;
@@ -60,7 +61,7 @@ export function HouseProvider({ store, meId, children }: { store: Store; meId: s
           await reload();
           return true;
         } catch (e) {
-          window.alert(`Ça n’a pas marché : ${e instanceof Error ? e.message : String(e)}`);
+          void tell(`Ça n’a pas marché : ${e instanceof Error ? e.message : String(e)}`);
           return false;
         }
       },

@@ -4,6 +4,7 @@ import { useHouse } from '../house';
 import { Dot, Field } from './bits';
 import { Charges } from './Charges';
 import { Invitations } from './Invitations';
+import { ask } from './dialog';
 
 const COLORS = ['#b5651d', '#5b7f4b', '#4a6b8a', '#a8517a', '#8a7a2e', '#6d5a99', '#c0504d', '#2f8a86', '#7a6a5a'];
 
@@ -73,7 +74,7 @@ function MemberForm({ member, onDone }: { member: Member | null; onDone: () => v
   const submit = async (ev: FormEvent) => {
     ev.preventDefault();
     if (!name.trim()) return;
-    if (member?.id === h.me.id && role !== 'gestionnaire' && !window.confirm('Vous ne serez plus gestionnaire. Continuer ?')) return;
+    if (member?.id === h.me.id && role !== 'gestionnaire' && !await ask('Vous ne serez plus gestionnaire. Continuer ?')) return;
     const ok = await h.act(() => h.store.saveMember({
       id: member?.id, display_name: name.trim(), email: email.trim().toLowerCase() || null, role, color, user_id: member?.user_id ?? null,
     }));

@@ -4,6 +4,7 @@ import { addDays, nights, todayISO } from '../domain/dates';
 import { canEditStay, useHouse } from '../house';
 import { BackTitle, Field, stayWho } from './bits';
 import { fmtShort, plural } from './format';
+import { ask } from './dialog';
 
 export function StayForm() {
   const h = useHouse();
@@ -46,7 +47,7 @@ export function StayForm() {
   };
 
   const remove = async () => {
-    if (existing && window.confirm('Supprimer cette venue ?') && await h.act(() => h.store.deleteStay(existing.id))) nav('/calendrier');
+    if (existing && await ask('Supprimer cette venue ?') && await h.act(() => h.store.deleteStay(existing.id))) nav('/calendrier');
   };
 
   return (
