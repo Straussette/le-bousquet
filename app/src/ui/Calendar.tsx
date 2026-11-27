@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { addDays, fromDay, monthOf, nights, overlapNights, toDay, todayISO } from '../domain/dates';
 import { canEditStay, useHouse } from '../house';
-import { Dot } from './bits';
+import { Dot, stayColor, stayWho } from './bits';
 import { fmtMonth, fmtShort, plural } from './format';
 
 const WEEKDAYS = ['lun', 'mar', 'mer', 'jeu', 'ven', 'sam', 'dim'];
@@ -42,10 +42,11 @@ export function Calendar() {
               onClick={() => nav(`/sejour/nouveau?arrivee=${d}`)} aria-label={`${fmtShort(d)}, ${present.length} présent(s)`}>
               <span className="num">{Number(d.slice(8))}</span>
               <span className="who">
-                {present.map((s) => {
-                  const m = h.member(s.member_id);
-                  return <span key={s.id} className="chip" style={{ background: m?.color }} title={m?.display_name}>{m?.display_name.charAt(0)}</span>;
-                })}
+                {present.map((s) => (
+                  <span key={s.id} className="chip" style={{ background: stayColor(h, s) }} title={stayWho(h, s)}>
+                    {s.kind === 'location' ? '⌂' : h.memberName(s.member_id).charAt(0)}
+                  </span>
+                ))}
               </span>
             </button>
           );
@@ -60,7 +61,7 @@ export function Calendar() {
             {inMonth.map((s) => {
               const body = (
                 <>
-                  <Dot color={h.member(s.member_id)?.color} /> <strong>{h.memberName(s.member_id)}</strong>{' '}
+                  <Dot color={stayColor(h, s)} /> <strong>{stayWho(h, s)}</strong>{' '}
                   {fmtShort(s.arrival)} → {fmtShort(s.departure)}
                   <div className="muted small">{plural(nights(s.arrival, s.departure), 'nuit', 'nuits')}, {plural(s.people, 'personne', 'personnes')}{s.note && ` · ${s.note}`}</div>
                 </>
@@ -71,6 +72,8 @@ export function Calendar() {
         )}
       </section>
       <Link className="button big" to="/sejour/nouveau">Je viens au Bousquet</Link>
+      {h.isManager && <Link className="button secondary" to="/sejour/nouveau?location=1">Ajouter une location</Link>}
+      <p className="hint"><span className="chip inline" style={{ background: '#3a4250' }}>⌂</span> = location</p>
     </div>
   );
 }

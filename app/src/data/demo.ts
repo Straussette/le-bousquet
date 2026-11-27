@@ -23,6 +23,8 @@ function seed(): HouseData {
       { id: 's1', member_id: 'claire', arrival: addDays(month, 2), departure: addDays(month, 9), people: 2, note: 'On ouvre la maison', created_by: 'claire' },
       { id: 's2', member_id: 'lea', arrival: addDays(month, 7), departure: addDays(month, 14), people: 4, note: 'Avec les enfants', created_by: 'lea' },
       { id: 's3', member_id: 'anne', arrival: addDays(today, 10), departure: addDays(today, 17), people: 2, note: '', created_by: 'anne' },
+      { id: 's4', member_id: 'claire', arrival: addDays(month, 18), departure: addDays(month, 25), people: 4, note: 'Réservé par des amis d’amis',
+        created_by: 'claire', kind: 'location', guest_name: 'Famille Martin', rental_key_id: 'k3' },
     ],
     keys: [
       { id: 'k3', name: 'Les trois propriétaires', kind: 'parts', weight_by_people: false, archived: false,
@@ -43,6 +45,9 @@ function seed(): HouseData {
         split_mode: 'equal', key_id: null, period_start: null, period_end: null,
         participants: [{ member_id: 'lea', weight: 1 }, { member_id: 'claire', weight: 1 }], created_by: 'lea',
         recurring_id: null, recurring_period: null },
+      { id: 'e5', label: 'Loyer Famille Martin', amount_cents: 84000, spent_on: addDays(month, 18), category: 'location', paid_by: 'claire',
+        split_mode: 'key', key_id: 'k3', period_start: null, period_end: null, participants: [], created_by: 'claire',
+        recurring_id: null, recurring_period: null, is_income: true, stay_id: 's4' },
     ],
     settlements: [],
     documents: [

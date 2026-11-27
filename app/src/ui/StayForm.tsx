@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { addDays, nights, todayISO } from '../domain/dates';
 import { canEditStay, useHouse } from '../house';
-import { BackTitle, Field } from './bits';
+import { BackTitle, Field, stayWho } from './bits';
 import { fmtShort, plural } from './format';
 
 export function StayForm() {
@@ -18,11 +18,20 @@ export function StayForm() {
   const [departure, setDeparture] = useState(existing?.departure ?? addDays(start, 7));
   const [people, setPeople] = useState(existing?.people ?? 1);
   const [note, setNote] = useState(existing?.note ?? '');
+  const partKeys = h.keys.filter((k) => k.kind === 'parts' && (!k.archived || k.id === existing?.rental_key_id));
+  const [rental, setRental] = useState(existing ? existing.kind === 'location' : params.get('location') === '1');
+  const [guest, setGuest] = useState(existing?.guest_name ?? '');
+  const [rentalKey, setRentalKey] = useState(existing?.rental_key_id ?? partKeys[0]?.id ?? '');
 
   if (id && !existing) return <div className="page"><BackTitle>Venue introuvable</BackTitle></div>;
-  if (existing && !canEditStay(h.me, existing)) return <div className="page"><BackTitle>Venue de {h.memberName(existing.member_id)}</BackTitle><p>Seul {h.memberName(existing.member_id)} ou un gestionnaire peut la modifier.</p></div>;
+  if (existing && !canEditStay(h.me, existing)) {
+    return existing.kind === 'location'
+      ? <div className="page"><BackTitle>{stayWho(h, existing)}</BackTitle><p>Location suivie par {h.memberName(existing.member_id)}. Seuls les gestionnaires peuvent la modifier.</p></div>
+      : <div className="page"><BackTitle>Venue de {h.memberName(existing.member_id)}</BackTitle><p>Seul {h.memberName(existing.member_id)} ou un gestionnaire peut la modifier.</p></div>;
+  }
 
-  const valid = departure > arrival && people >= 1;
+  const isRental = h.isManager && rental;
+  const valid = departure > arrival && people >= 1 && (!isRental || rentalKey !== '');
   const others = h.stays.filter((s) => s.id !== id && s.arrival < departure && arrival < s.departure);
 
   const submit = async (ev: FormEvent) => {
@@ -31,6 +40,7 @@ export function StayForm() {
     const ok = await h.act(() => h.store.saveStay({
       id: existing?.id, member_id: memberId, arrival, departure, people, note: note.trim(),
       created_by: existing?.created_by ?? h.me.id,
+      kind: isRental ? 'location' : 'famille', guest_name: isRental ? guest.trim() : '', rental_key_id: isRental ? rentalKey : null,
     }));
     if (ok) nav('/calendrier');
   };
@@ -41,9 +51,30 @@ export function StayForm() {
 
   return (
     <form className="page" onSubmit={submit}>
-      <BackTitle>{existing ? 'Modifier la venue' : 'Je viens au Bousquet'}</BackTitle>
+      <BackTitle>{existing ? (isRental ? 'Modifier la location' : 'Modifier la venue') : isRental ? 'Nouvelle location' : 'Je viens au Bousquet'}</BackTitle>
 
       {h.isManager && (
+        <div className="segmented">
+          <button type="button" className={!rental ? 'on' : ''} onClick={() => setRental(false)}>Famille</button>
+          <button type="button" className={rental ? 'on' : ''} onClick={() => setRental(true)}>Location</button>
+        </div>
+      )}
+      {isRental ? (
+        <>
+          <Field label="Locataires"><input value={guest} onChange={(e) => setGuest(e.target.value)} placeholder="Nom des locataires" /></Field>
+          <Field label="Qui s’en occupe ?">
+            <select value={memberId} onChange={(e) => setMemberId(e.target.value)}>
+              {h.members.filter((m) => m.role === 'gestionnaire').map((m) => <option key={m.id} value={m.id}>{m.display_name}</option>)}
+            </select>
+          </Field>
+          <Field label="Pour le compte de" hint="Le loyer leur revient, et l’électricité et l’eau consommées par les locataires sont à leur charge.">
+            <select value={rentalKey} onChange={(e) => setRentalKey(e.target.value)}>
+              {partKeys.length === 0 && <option value="">Créez d’abord une clé à parts fixes dans les réglages</option>}
+              {partKeys.map((k) => <option key={k.id} value={k.id}>{k.name}</option>)}
+            </select>
+          </Field>
+        </>
+      ) : h.isManager && (
         <Field label="Qui vient ?">
           <select value={memberId} onChange={(e) => setMemberId(e.target.value)}>
             {h.members.map((m) => <option key={m.id} value={m.id}>{m.display_name}</option>)}
@@ -64,7 +95,7 @@ export function StayForm() {
       </div>
       {valid ? <p className="muted">{plural(nights(arrival, departure), 'nuit', 'nuits')} sur place.</p> : <p className="error">Le départ doit être après l’arrivée.</p>}
 
-      <Field label="Combien de personnes en tout ?" hint="Vous compris. Sert à partager l’électricité et l’eau.">
+      <Field label="Combien de personnes en tout ?" hint={isRental ? 'Sert à partager l’électricité et l’eau.' : 'Vous compris. Sert à partager l’électricité et l’eau.'}>
         <div className="stepper">
           <button type="button" onClick={() => setPeople(Math.max(1, people - 1))} aria-label="Moins">−</button>
           <span>{people}</span>
@@ -72,17 +103,20 @@ export function StayForm() {
         </div>
       </Field>
       <Field label="Un mot (facultatif)">
-        <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Avec les enfants, on ouvre la maison…" />
+        <input value={note} onChange={(e) => setNote(e.target.value)} placeholder={isRental ? "Via une plateforme, caution reçue…" : "Avec les enfants, on ouvre la maison…"} />
       </Field>
 
       {others.length > 0 && (
         <div className="info">
-          Aussi sur place : {others.map((s) => `${h.memberName(s.member_id)} (${fmtShort(s.arrival)} → ${fmtShort(s.departure)})`).join(', ')}.
+          {isRental ? 'Attention, en même temps' : 'Aussi sur place'} : {others.map((s) => `${stayWho(h, s)} (${fmtShort(s.arrival)} → ${fmtShort(s.departure)})`).join(', ')}.
         </div>
       )}
 
       <button className="big" type="submit" disabled={!valid}>Enregistrer</button>
-      {existing && <button type="button" className="danger" onClick={remove}>Supprimer cette venue</button>}
+      {existing?.kind === 'location' && h.isManager && (
+        <Link className="button secondary" to={`/depense/nouvelle?location=${existing.id}`}>Enregistrer le loyer reçu</Link>
+      )}
+      {existing && <button type="button" className="danger" onClick={remove}>{existing.kind === 'location' ? 'Supprimer cette location' : 'Supprimer cette venue'}</button>}
     </form>
   );
 }

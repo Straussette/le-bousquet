@@ -25,7 +25,10 @@ export function Accounts() {
           {rows.map(({ m, v }) => (
             <li key={m.id} className="spread">
               <span><Dot color={m.color} /> {m.display_name}
-                <span className="muted small block">a payé {formatEuros(b.paid.get(m.id) ?? 0)}, sa part : {formatEuros(b.owed.get(m.id) ?? 0)}</span></span>
+                <span className="muted small block">a payé {formatEuros(b.paid.get(m.id) ?? 0)}, sa part : {formatEuros(b.owed.get(m.id) ?? 0)}</span>
+                {((b.received.get(m.id) ?? 0) > 0 || (b.credited.get(m.id) ?? 0) > 0) && (
+                  <span className="muted small block">loyers : a encaissé {formatEuros(b.received.get(m.id) ?? 0)}, sa part : {formatEuros(b.credited.get(m.id) ?? 0)}</span>
+                )}</span>
               <span className={`amount ${v > 0 ? 'pos' : v < 0 ? 'neg' : ''}`}>
                 {v === 0 ? 'à jour' : v > 0 ? `+${formatEuros(v)}` : `−${formatEuros(-v)}`}
               </span>

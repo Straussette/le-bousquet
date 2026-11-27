@@ -123,6 +123,29 @@ describe('splitExpense', () => {
   });
 });
 
+describe('rentals', () => {
+  const rental = { ...stay('anne', '2026-07-20', '2026-07-27', 4), kind: 'location' as const, rental_key_id: 'k3', guest_name: 'Dupont' };
+
+  it('charges the tenants’ presence to the owners through the rental key', () => {
+    // Léa: 5 nights × 3 = 15. Rental: 7 nights × 4 = 28, a third each to Anne, Claire, Pierre.
+    const w = presenceWeights([stay('lea', '2026-07-01', '2026-07-06', 3), rental], '2026-07-01', '2026-08-01', true, keys);
+    expect(Object.fromEntries(w.map((x) => [x.id, x.weight]))).toEqual({ lea: 15, anne: 28 / 3, claire: 28 / 3, pierre: 28 / 3 });
+    const r = splitExpense(expense({ split_mode: 'key', key_id: 'kp', amount_cents: 4300 }), keys, [stay('lea', '2026-07-01', '2026-07-06', 3), rental]);
+    expect(r.ok && [...r.shares.values()].reduce((a, b) => a + b)).toBe(4300);
+    expect(r.ok && r.shares.get('lea')).toBe(1500);
+  });
+
+  it('credits rent to the owners: whoever received it owes their shares', () => {
+    const members = ['anne', 'claire', 'pierre', 'lea'].map(member);
+    const rent = expense({ id: 'r', is_income: true, paid_by: 'anne', split_mode: 'key', key_id: 'k3', amount_cents: 90000 });
+    const b = computeBalances(members, [rent], [], keys, []);
+    expect(Object.fromEntries(b.balance)).toEqual({ anne: -60000, claire: 30000, pierre: 30000, lea: 0 });
+    expect(b.received.get('anne')).toBe(90000);
+    expect(b.credited.get('claire')).toBe(30000);
+    expect(b.paid.get('anne')).toBe(0);
+  });
+});
+
 describe('balances and transfers', () => {
   const members = ['anne', 'claire', 'pierre', 'lea'].map(member);
 

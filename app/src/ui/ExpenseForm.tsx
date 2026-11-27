@@ -6,7 +6,7 @@ import { splitExpense } from '../domain/split';
 import type { Expense, SplitMode } from '../domain/types';
 import { canEditExpense, useHouse } from '../house';
 import { BackTitle, Field } from './bits';
-import { CATEGORIES } from './format';
+import { CATEGORIES, fmtShort } from './format';
 import { splitLabel } from './Expenses';
 import { LinkedDocuments } from './Documents';
 import { ExpenseFiles } from './files';
@@ -27,14 +27,19 @@ export function ExpenseForm() {
   const billEnd = charge && billPeriod ? addMonths(billPeriod, FREQUENCY_MONTHS[charge.frequency]) : null;
   const fromCharge = !existing && charge && billPeriod ? charge : null;
   const activeKeys = h.keys.filter((k) => !k.archived || k.id === existing?.key_id);
+  // Rent of a rental: from the rental's screen.
+  const fromRental = !existing ? h.stays.find((s) => s.id === params.get('location') && s.kind === 'location') : undefined;
+  const rentals = h.stays.filter((s) => s.kind === 'location').sort((a, b) => b.arrival.localeCompare(a.arrival)).slice(0, 30);
 
-  const [label, setLabel] = useState(existing?.label ?? fromCharge?.label ?? '');
+  const [income, setIncome] = useState(existing?.is_income ?? Boolean(fromRental));
+  const [stayId, setStayId] = useState(existing?.stay_id ?? fromRental?.id ?? '');
+  const [label, setLabel] = useState(existing?.label ?? fromCharge?.label ?? (fromRental ? `Loyer${fromRental.guest_name ? ` ${fromRental.guest_name}` : ''}` : ''));
   const [amount, setAmount] = useState(existing ? centsToInput(existing.amount_cents) : '');
   const [spentOn, setSpentOn] = useState(existing?.spent_on ?? todayISO());
-  const [category, setCategory] = useState(existing?.category ?? fromCharge?.category ?? 'courses');
-  const [paidBy, setPaidBy] = useState(existing?.paid_by ?? (h.isManager ? fromCharge?.usual_payer : null) ?? h.me.id);
+  const [category, setCategory] = useState(existing?.category ?? fromCharge?.category ?? (fromRental ? 'location' : 'courses'));
+  const [paidBy, setPaidBy] = useState(existing?.paid_by ?? fromRental?.member_id ?? (h.isManager ? fromCharge?.usual_payer : null) ?? h.me.id);
   const [mode, setMode] = useState<SplitMode>(existing?.split_mode ?? (fromCharge || activeKeys.length ? 'key' : 'equal'));
-  const [keyId, setKeyId] = useState(existing?.key_id ?? fromCharge?.key_id ?? activeKeys[0]?.id ?? '');
+  const [keyId, setKeyId] = useState(existing?.key_id ?? fromCharge?.key_id ?? fromRental?.rental_key_id ?? activeKeys[0]?.id ?? '');
   const [customPeriod, setCustomPeriod] = useState(Boolean(existing?.period_start ?? fromCharge));
   const [periodStart, setPeriodStart] = useState(existing?.period_start ?? (fromCharge ? billPeriod! : monthOf(spentOn).start));
   // Shown inclusive ("jusqu'au"), stored exclusive.
@@ -57,6 +62,8 @@ export function ExpenseForm() {
     created_by: existing?.created_by ?? h.me.id,
     recurring_id: existing ? existing.recurring_id : fromCharge?.id ?? null,
     recurring_period: existing ? existing.recurring_period : fromCharge ? billPeriod : null,
+    is_income: h.isManager && income,
+    stay_id: h.isManager && income ? stayId || null : null,
   };
   const preview = useMemo(() => cents ? splitExpense(draft, h.keys, h.stays) : null,
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -69,7 +76,7 @@ export function ExpenseForm() {
     return (
       <div className="page">
         <BackTitle>{existing.label}</BackTitle>
-        <p className="amount">{formatEuros(existing.amount_cents)}, payé par {h.memberName(existing.paid_by)}</p>
+        <p className="amount">{formatEuros(existing.amount_cents)}, {existing.is_income ? 'encaissé' : 'payé'} par {h.memberName(existing.paid_by)}</p>
         <p className="muted">{splitLabel(existing, h)}</p>
         {r.ok ? <><SharesList shares={r.shares} />{r.note && <p className="hint">{r.note}</p>}</> : <p className="error">{r.reason}</p>}
         <ExpenseFiles expenseId={existing.id} editable={false} />
@@ -99,13 +106,32 @@ export function ExpenseForm() {
 
   return (
     <form className="page" onSubmit={submit}>
-      <BackTitle>{existing ? 'Modifier la dépense' : fromCharge ? `Facture ${fromCharge.label}` : 'Nouvelle dépense'}</BackTitle>
+      <BackTitle>{existing ? (income ? 'Modifier la recette' : 'Modifier la dépense') : fromCharge ? `Facture ${fromCharge.label}` : income ? 'Nouvelle recette' : 'Nouvelle dépense'}</BackTitle>
+      {h.isManager && !fromCharge && (
+        <div className="segmented">
+          <button type="button" className={!income ? 'on' : ''} onClick={() => setIncome(false)}>Dépense</button>
+          <button type="button" className={income ? 'on' : ''} onClick={() => { setIncome(true); setCategory('location'); }}>Recette (loyer…)</button>
+        </div>
+      )}
+      {income && <p className="hint">Une recette est partagée comme une dépense, mais à l’envers : chacun reçoit sa part, et celui qui a encaissé la doit aux autres.</p>}
       {charge && billPeriod && (
         <p className="info">Facture « {charge.label} » pour {periodLabel(billPeriod, billEnd!)}.
           {fromCharge?.usual_amount_cents ? ` D’habitude, environ ${formatEuros(fromCharge.usual_amount_cents)}.` : ''}</p>
       )}
 
-      <Field label="Quoi ?"><input required value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Facture EDF, courses, plombier…" /></Field>
+      <Field label="Quoi ?"><input required value={label} onChange={(e) => setLabel(e.target.value)} placeholder={income ? 'Loyer, caution…' : 'Facture EDF, courses, plombier…'} /></Field>
+      {income && rentals.length > 0 && (
+        <Field label="Location (facultatif)">
+          <select value={stayId} onChange={(e) => {
+            setStayId(e.target.value);
+            const r = rentals.find((x) => x.id === e.target.value);
+            if (r?.rental_key_id) { setMode('key'); setKeyId(r.rental_key_id); }
+          }}>
+            <option value="">Aucune</option>
+            {rentals.map((r) => <option key={r.id} value={r.id}>{fmtShort(r.arrival)} · {r.guest_name || 'Location'}</option>)}
+          </select>
+        </Field>
+      )}
       <div className="two">
         <Field label="Montant (€)">
           <input required inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0,00" />
@@ -118,7 +144,7 @@ export function ExpenseForm() {
           {Object.entries(CATEGORIES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </select>
       </Field>
-      <Field label="Qui a payé ?">
+      <Field label={income ? 'Qui a encaissé ?' : 'Qui a payé ?'}>
         {h.isManager ? (
           <select value={paidBy} onChange={(e) => setPaidBy(e.target.value)}>
             {h.members.map((m) => <option key={m.id} value={m.id}>{m.display_name}</option>)}
@@ -127,7 +153,7 @@ export function ExpenseForm() {
       </Field>
 
       <fieldset className="field">
-        <legend className="label">Qui la paie ?</legend>
+        <legend className="label">{income ? 'À qui elle revient ?' : 'Qui la paie ?'}</legend>
         <div className="segmented">
           {activeKeys.length > 0 && <button type="button" className={mode === 'key' ? 'on' : ''} onClick={() => setMode('key')}>Une clé</button>}
           <button type="button" className={mode === 'equal' ? 'on' : ''} onClick={() => setMode('equal')}>Parts égales</button>
@@ -177,7 +203,7 @@ export function ExpenseForm() {
         )}
       </fieldset>
 
-      {preview && (preview.ok ? <div className="info"><strong>Chacun paie :</strong><SharesList shares={preview.shares} />
+      {preview && (preview.ok ? <div className="info"><strong>{income ? 'Chacun reçoit :' : 'Chacun paie :'}</strong><SharesList shares={preview.shares} />
         {preview.note && <p className="hint">{preview.note}</p>}</div>
         : <p className="error">{preview.reason}</p>)}
 

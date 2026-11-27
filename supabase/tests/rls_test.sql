@@ -293,4 +293,36 @@ do $$ begin
 end $$;
 reset role;
 
+-- Rentals and income: managers only.
+set role authenticated;
+set request.jwt.claim.sub = '10000000-0000-0000-0000-00000000000b';
+do $$ begin
+  begin
+    insert into stays (member_id, arrival, departure, kind, rental_key_id, guest_name)
+    values ('00000000-0000-0000-0000-00000000000b', '2026-08-01', '2026-08-08', 'location', '30000000-0000-0000-0000-000000000001', 'Dupont');
+    raise exception 'Léa must not record a rental';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    insert into expenses (label, amount_cents, spent_on, paid_by, split_mode, key_id, created_by, is_income)
+    values ('Loyer', 90000, '2026-08-08', '00000000-0000-0000-0000-00000000000b', 'key', '30000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-00000000000b', true);
+    raise exception 'Léa must not record income';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+set request.jwt.claim.sub = '10000000-0000-0000-0000-00000000000a';
+insert into stays (id, member_id, arrival, departure, people, kind, rental_key_id, guest_name)
+values ('70000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-00000000000a', '2026-08-01', '2026-08-08', 4, 'location', '30000000-0000-0000-0000-000000000001', 'Dupont');
+insert into expenses (label, amount_cents, spent_on, paid_by, split_mode, key_id, created_by, is_income, stay_id)
+values ('Loyer Dupont', 90000, '2026-08-08', '00000000-0000-0000-0000-00000000000a', 'key', '30000000-0000-0000-0000-000000000001',
+  '00000000-0000-0000-0000-00000000000a', true, '70000000-0000-0000-0000-000000000001');
+do $$ begin
+  begin
+    insert into stays (member_id, arrival, departure, kind) values ('00000000-0000-0000-0000-00000000000a', '2026-09-01', '2026-09-08', 'location');
+    raise exception 'a rental needs a key';
+  exception when check_violation then null;
+  end;
+end $$;
+reset role;
+
 \echo 'RLS tests passed'

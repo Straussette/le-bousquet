@@ -6,6 +6,7 @@ L'app de la maison de famille du Bousquet (Corrèze) : qui vient quand, qui a pa
 - **Dépenses** réparties avec une clé (« les trois propriétaires », « les deux sœurs », « selon la présence »), à parts égales entre des personnes choisies, ou à la carte.
 - **Charges récurrentes** (EDF, internet…) : l'app rappelle les factures à saisir, il ne reste qu'à taper le montant.
 - **Justificatifs** : tickets et factures joints aux dépenses.
+- **Locations** : les locataires dans le calendrier, les loyers partagés entre copropriétaires, leur électricité à la charge des propriétaires.
 - **Comptes** : le solde de chacun et les virements qui remettent tout le monde à zéro.
 - **Papiers** : l'espace des gestionnaires pour la taxe foncière, l'assurance, les factures et les contrats, avec partage possible papier par papier.
 - **Livret d'accueil** pour les invités sans compte : plan, itinéraire, infos pratiques, bonnes adresses, sur un lien secret.

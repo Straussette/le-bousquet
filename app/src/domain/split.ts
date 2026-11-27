@@ -6,12 +6,24 @@ export type SplitResult =
   | { ok: true; shares: Map<string, number>; weights: { id: string; weight: number }[]; note?: string }
   | { ok: false; reason: string };
 
-/** Presence weight of each member over [start, end): nights, or people × nights. */
-export function presenceWeights(stays: Stay[], start: ISODate, end: ISODate, byPeople: boolean) {
+/**
+ * Presence weight of each member over [start, end): nights, or people × nights.
+ * A rental's nights are charged to the owners, in the proportions of the rental's key.
+ */
+export function presenceWeights(stays: Stay[], start: ISODate, end: ISODate, byPeople: boolean, keys: SplitKey[] = []) {
   const w = new Map<string, number>();
+  const add = (id: string, v: number) => w.set(id, (w.get(id) ?? 0) + v);
   for (const s of stays) {
     const n = overlapNights(s.arrival, s.departure, start, end);
-    if (n > 0) w.set(s.member_id, (w.get(s.member_id) ?? 0) + n * (byPeople ? s.people : 1));
+    if (n <= 0) continue;
+    const weight = n * (byPeople ? s.people : 1);
+    if (s.kind === 'location') {
+      const key = keys.find((k) => k.id === s.rental_key_id && k.kind === 'parts');
+      const shares = key?.shares.filter((x) => x.weight > 0) ?? [];
+      const total = shares.reduce((t, x) => t + x.weight, 0);
+      if (total > 0) for (const x of shares) add(x.member_id, (weight * x.weight) / total);
+      else add(s.member_id, weight); // no usable key: the manager in charge
+    } else add(s.member_id, weight);
   }
   return [...w].map(([id, weight]) => ({ id, weight }));
 }
@@ -30,7 +42,7 @@ export function splitExpense(e: Expense, keys: SplitKey[], stays: Stay[]): Split
       weights = key.shares.map((s) => ({ id: s.member_id, weight: s.weight }));
     } else {
       const { start, end } = expensePeriod(e);
-      weights = presenceWeights(stays, start, end, key.weight_by_people);
+      weights = presenceWeights(stays, start, end, key.weight_by_people, keys);
       if (weights.length === 0) {
         const fallback = keys.find((k) => k.id === key.fallback_key_id && k.kind === 'parts');
         if (!fallback) return { ok: false, reason: 'Personne n’était sur place pendant la période : choisissez une autre clé.' };

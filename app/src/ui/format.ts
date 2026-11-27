@@ -22,6 +22,7 @@ export const CATEGORIES: Record<string, string> = {
   travaux: 'Travaux, entretien',
   impots: 'Impôts, taxes',
   assurance: 'Assurance',
+  location: 'Location',
   autre: 'Autre',
 };
 

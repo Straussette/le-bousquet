@@ -72,6 +72,6 @@ export function HouseProvider({ store, meId, children }: { store: Store; meId: s
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
-export const canEditStay = (me: Member, s: Pick<Stay, 'member_id'>) => me.role === 'gestionnaire' || s.member_id === me.id;
+export const canEditStay = (me: Member, s: Pick<Stay, 'member_id' | 'kind'>) => me.role === 'gestionnaire' || (s.member_id === me.id && s.kind !== 'location');
 export const canEditExpense = (me: Member, e: Pick<Expense, 'created_by'>) => me.role === 'gestionnaire' || e.created_by === me.id;
 export const canRecordSettlement = (me: Member, s: Pick<Settlement, 'from_member'>) => me.role === 'gestionnaire' || s.from_member === me.id;

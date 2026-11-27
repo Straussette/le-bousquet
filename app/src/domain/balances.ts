@@ -6,6 +6,9 @@ export interface Balances {
   balance: Map<string, number>;
   paid: Map<string, number>;
   owed: Map<string, number>;
+  /** Income (rent) the member received, and their share of all income. */
+  received: Map<string, number>;
+  credited: Map<string, number>;
   unsplit: { expense: Expense; reason: string }[];
 }
 
@@ -21,6 +24,8 @@ export function computeBalances(
   const balance = new Map<string, number>(members.map((m) => [m.id, 0]));
   const paid = new Map<string, number>(members.map((m) => [m.id, 0]));
   const owed = new Map<string, number>(members.map((m) => [m.id, 0]));
+  const received = new Map<string, number>(members.map((m) => [m.id, 0]));
+  const credited = new Map<string, number>(members.map((m) => [m.id, 0]));
   const unsplit: Balances['unsplit'] = [];
   for (const e of expenses) {
     const r = splitExpense(e, keys, stays);
@@ -28,18 +33,20 @@ export function computeBalances(
       unsplit.push({ expense: e, reason: r.reason });
       continue;
     }
-    add(paid, e.paid_by, e.amount_cents);
-    add(balance, e.paid_by, e.amount_cents);
+    // Income is an expense in reverse: whoever received it owes it to those it is shared with.
+    const sign = e.is_income ? -1 : 1;
+    add(e.is_income ? received : paid, e.paid_by, e.amount_cents);
+    add(balance, e.paid_by, sign * e.amount_cents);
     for (const [id, cents] of r.shares) {
-      add(owed, id, cents);
-      add(balance, id, -cents);
+      add(e.is_income ? credited : owed, id, cents);
+      add(balance, id, -sign * cents);
     }
   }
   for (const s of settlements) {
     add(balance, s.from_member, s.amount_cents);
     add(balance, s.to_member, -s.amount_cents);
   }
-  return { balance, paid, owed, unsplit };
+  return { balance, paid, owed, received, credited, unsplit };
 }
 
 export interface Transfer {

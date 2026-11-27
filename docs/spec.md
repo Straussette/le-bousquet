@@ -34,6 +34,17 @@ Un **membre** est une personne de la famille. Il peut exister sans compte (le fr
 - Vue mois partagée, une couleur par membre, et la liste des prochains séjours.
 - Un utilisateur crée et modifie ses propres séjours ; un gestionnaire, ceux de tout le monde.
 
+## Locations
+
+La maison est parfois louée.
+
+- Une **location** est une venue d'un type à part, saisie par un gestionnaire : nom des locataires, dates, nombre de personnes, gestionnaire qui s'en occupe, et **pour le compte de** qui (une clé à parts fixes, par exemple « Les trois propriétaires »).
+- Elle apparaît dans le calendrier avec sa propre couleur et le symbole ⌂, et l'app prévient si elle chevauche une venue de la famille.
+- **Électricité et eau** : avec une clé « selon la présence », les nuits des locataires comptent, et sont à la charge des propriétaires selon la clé de la location. La famille présente en même temps ne paie pas la consommation des locataires.
+- **Loyer** : une **recette**, saisie par un gestionnaire (« Enregistrer le loyer reçu » depuis la location). Elle se répartit comme une dépense, mais à l'envers : chacun reçoit sa part, et celui qui a encaissé la doit aux autres. Les soldes en tiennent compte.
+- Les utilisateurs voient les locations mais ne les modifient pas, et ne saisissent pas de recettes.
+- Le livret d'accueil sert aussi aux locataires.
+
 ## Dépenses
 
 Une dépense : un libellé, un montant, une date, une catégorie, **qui a payé**, et **comment on répartit**.

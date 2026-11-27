@@ -4,7 +4,7 @@ import { nights, todayISO } from '../domain/dates';
 import { formatEuros } from '../domain/money';
 import { useHouse } from '../house';
 import { fmtShort, plural } from './format';
-import { Dot } from './bits';
+import { Dot, stayColor, stayWho } from './bits';
 
 export function Home() {
   const h = useHouse();
@@ -28,8 +28,8 @@ export function Home() {
         {here.length === 0 ? <p className="muted">Personne en ce moment.</p> : (
           <ul className="plain">
             {here.map((s) => (
-              <li key={s.id}><Dot color={h.member(s.member_id)?.color} /> <strong>{h.memberName(s.member_id)}</strong>
-                {s.people > 1 && ` et ${plural(s.people - 1, 'autre personne', 'autres personnes')}`}, jusqu’au {fmtShort(s.departure)}</li>
+              <li key={s.id}><Dot color={stayColor(h, s)} /> <strong>{stayWho(h, s)}</strong>
+                {s.kind === 'location' ? ` (${plural(s.people, 'personne', 'personnes')})` : s.people > 1 && ` et ${plural(s.people - 1, 'autre personne', 'autres personnes')}`}, jusqu’au {fmtShort(s.departure)}</li>
             ))}
           </ul>
         )}
@@ -40,7 +40,7 @@ export function Home() {
         {next.length === 0 ? <p className="muted">Aucune venue prévue.</p> : (
           <ul className="plain">
             {next.map((s) => (
-              <li key={s.id}><Dot color={h.member(s.member_id)?.color} /> <strong>{h.memberName(s.member_id)}</strong> : {fmtShort(s.arrival)} → {fmtShort(s.departure)}
+              <li key={s.id}><Dot color={stayColor(h, s)} /> <strong>{stayWho(h, s)}</strong> : {fmtShort(s.arrival)} → {fmtShort(s.departure)}
                 <span className="muted"> ({plural(nights(s.arrival, s.departure), 'nuit', 'nuits')})</span></li>
             ))}
           </ul>

@@ -19,6 +19,9 @@ export interface Stay {
   people: number;
   note: string;
   created_by: string | null;
+  kind?: 'famille' | 'location'; // default 'famille'
+  guest_name?: string; // tenants' name, for a rental
+  rental_key_id?: string | null; // rental: fixed-share key charged for the tenants' presence
 }
 
 export interface SplitKey {
@@ -48,6 +51,8 @@ export interface Expense {
   created_by: string | null;
   recurring_id: string | null; // bill of a recurring charge
   recurring_period: ISODate | null; // first day of the period the bill covers
+  is_income?: boolean; // money received (rent): credited to members through the split
+  stay_id?: string | null; // the rental it comes from
 }
 
 export interface Settlement {

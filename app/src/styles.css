@@ -171,3 +171,4 @@ textarea { font: inherit; padding: 12px; border-radius: 10px; border: 1px solid 
 .checklist .check { align-items: flex-start; }
 .checklist .check input { margin-top: 3px; flex: none; }
 .checklist input:checked + span { opacity: 0.55; text-decoration: line-through; }
+.chip.inline { display: inline-block; vertical-align: middle; }

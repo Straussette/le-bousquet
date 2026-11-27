@@ -30,7 +30,7 @@ export function Expenses() {
       {sorted.length === 0 && <p className="muted">Aucune dépense pour l’instant.</p>}
       {[...groups].map(([month, list]) => (
         <section key={month} className="card">
-          <h2>{fmtMonth(month)} <span className="muted small">{formatEuros(list.reduce((s, e) => s + e.amount_cents, 0))}</span></h2>
+          <h2>{fmtMonth(month)} <span className="muted small">{formatEuros(list.filter((e) => !e.is_income).reduce((s, e) => s + e.amount_cents, 0))}</span></h2>
           <ul className="plain rows">
             {list.map((e) => {
               const r = splitExpense(e, h.keys, h.stays);
@@ -39,12 +39,12 @@ export function Expenses() {
                   <Link className="row-link spread" to={`/depense/${e.id}`}>
                     <span>
                       <strong>{e.label}</strong>
-                      <span className="muted small block">{fmtShort(e.spent_on)} · payé par {h.memberName(e.paid_by)} · {CATEGORIES[e.category] ?? e.category}</span>
+                      <span className="muted small block">{fmtShort(e.spent_on)} · {e.is_income ? 'encaissé' : 'payé'} par {h.memberName(e.paid_by)} · {CATEGORIES[e.category] ?? e.category}</span>
                       <span className="muted small block">{splitLabel(e, h)}
                         {h.files.some((f) => f.expense_id === e.id) && ` · 📎 ${h.files.filter((f) => f.expense_id === e.id).length}`}</span>
                       {!r.ok && <span className="error small block">{r.reason}</span>}
                     </span>
-                    <span className="amount">{formatEuros(e.amount_cents)}</span>
+                    <span className={`amount ${e.is_income ? 'pos' : ''}`}>{e.is_income ? '+' : ''}{formatEuros(e.amount_cents)}</span>
                   </Link>
                 </li>
               );
