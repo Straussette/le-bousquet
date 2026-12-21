@@ -10,15 +10,15 @@ Sans base de données, le site tourne en **mode démo** : des données d'exemple
 2. **SQL Editor** : coller et exécuter, dans l'ordre, les fichiers de `supabase/migrations/`. Ils créent aussi les espaces de stockage privés (papiers et justificatifs).
 3. Toujours dans le SQL Editor : exécuter `supabase/seed.example.sql`. Il affiche les deux liens d'invitation (gestionnaire et utilisateur).
 4. **Authentication → URL Configuration** : *Site URL* = `https://lebousquet.pstrauss.org`, et dans *Redirect URLs* : `https://lebousquet.pstrauss.org/**`.
-5. **Authentication → Emails → Magic Link** : mettre le code dans l'e-mail, en français. Par exemple, sujet « Votre code pour Le Bousquet », corps :
+5. Brancher d'abord un service d'envoi (**Authentication → SMTP Settings**, par exemple Brevo ou Resend) : sur l'offre gratuite, Supabase refuse de modifier les e-mails tant que son envoi intégré est utilisé, et cet envoi est limité à quelques e-mails par heure, aux seuls membres de l'équipe Supabase.
+6. **Authentication → Emails → Magic Link** : mettre le code dans l'e-mail, en français. Par exemple, sujet « Votre code pour Le Bousquet », corps :
    ```html
    <h2>Le Bousquet</h2>
    <p>Votre code : <strong style="font-size:24px">{{ .Token }}</strong></p>
    <p>Ou touchez ce lien : <a href="{{ .ConfirmationURL }}">entrer dans l'app</a></p>
    ```
    Faire de même pour **Confirm signup** (première connexion). Le code est indispensable pour l'app installée sur l'écran d'accueil de l'iPhone.
-6. Pour envoyer plus que quelques e-mails par heure, brancher un service d'envoi (**Authentication → SMTP Settings**, par exemple Brevo ou Resend) : l'envoi intégré de Supabase est très limité.
-7. **Project Settings → API** : noter l'URL du projet et la clé `anon` (publique, faite pour être dans le site).
+7. **Project Settings → API Keys** (onglet *Legacy*) : noter l'URL du projet et la clé `anon` (publique, faite pour être dans le site).
 
 ## 2. GitHub Pages et l'adresse lebousquet.pstrauss.org
 
@@ -34,5 +34,7 @@ Sans base de données, le site tourne en **mode démo** : des données d'exemple
 2. **Réglages → Inviter la famille** : envoyer le lien gestionnaire aux copropriétaires, le lien utilisateur aux autres.
 3. **Accueil → Livret d'accueil** : la position de la maison (appui long dans Google Maps, copier les coordonnées), l'accès, les infos et les bonnes adresses ; puis « Créer le lien » pour les invités.
 4. Pour un copropriétaire qui ne se connectera pas : **Réglages → Membres → Ajouter un membre**, sans e-mail.
+
+Un projet Supabase gratuit s'endort après une semaine sans visite. La tâche `.github/workflows/keep-alive.yml` l'appelle tous les trois jours ; GitHub suspend lui-même ces tâches après 60 jours sans activité sur le dépôt, il suffit alors de la relancer dans l'onglet *Actions*.
 
 Sur iPhone : Safari → Partager → « Sur l'écran d'accueil ». Sur Android : Chrome → menu → « Installer l'application ».

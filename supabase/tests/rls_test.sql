@@ -271,12 +271,19 @@ update guide_settings set share_token = '60000000-0000-0000-0000-000000000001';
 set role anon;
 set request.jwt.claim.sub = '';
 do $$ begin
-  assert (select count(*) from guide_items) = 0, 'anon cannot read items directly';
-  assert (select count(*) from guide_settings) = 0, 'anon cannot read the token';
-  assert (select count(*) from members) = 0, 'anon sees no members';
-  assert (select count(*) from expenses) = 0, 'anon sees no expenses';
-  assert (select count(*) from invites) = 0, 'anon sees no invites';
-  assert (select count(*) from documents) = 0, 'anon sees no documents';
+  assert not exists (
+    select 1 from information_schema.role_table_grants
+    where grantee = 'anon' and table_schema = 'public'), 'anon has no right on any table';
+  begin
+    perform count(*) from members;
+    assert false, 'anon cannot read members';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform is_gestionnaire();
+    assert false, 'anon cannot call helpers';
+  exception when insufficient_privilege then null;
+  end;
   assert public_guide('60000000-0000-0000-0000-000000000002') is null, 'wrong token gives nothing';
   assert (public_guide('60000000-0000-0000-0000-000000000001') ->> 'intro') = 'Bienvenue', 'right token gives the guide';
   assert json_array_length(public_guide('60000000-0000-0000-0000-000000000001') -> 'items') = 2, 'with its items';
