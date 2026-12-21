@@ -37,6 +37,21 @@ jobs:
           # Without these repository variables, the site is built in demo mode.
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+      - name: Install the test browser
+        run: npx playwright install --with-deps chromium
+        working-directory: app
+      - name: The site in a browser
+        run: npx playwright test
+        working-directory: app
+        env:
+          # Also checks the real build above against the live database.
+          E2E_PROD: ${{ vars.VITE_SUPABASE_URL && '1' || '' }}
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: app/playwright-report
+          retention-days: 7
       - uses: actions/upload-pages-artifact@v3
         if: github.ref == 'refs/heads/main'
         with:

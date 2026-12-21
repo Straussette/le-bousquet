@@ -14,4 +14,4 @@ App web de la maison de famille du Bousquet : calendrier des venues, dépenses p
 - Connexion : code à 6 chiffres ou lien (PKCE) ; invitation par `#/rejoindre/<jeton>`, gardé dans le navigateur jusqu'à l'inscription (`app/src/invite.ts`).
 - Livret d'accueil : seule porte pour un visiteur sans compte, la fonction `public_guide(token)` ; aucune table n'est lisible par `anon` (les tests le vérifient, avec les droits par défaut de Supabase).
 - Un changement de schéma = une nouvelle migration dans `supabase/migrations/`, plus des tests dans `supabase/tests/rls_test.sql`.
-- Tests : `cd app && npm test && npm run build`, puis `supabase/tests/run.sh`.
+- Tests : `cd app && npm test && npm run build && npm run e2e`, puis `supabase/tests/run.sh`. Une fonctionnalité visible ajoute ou complète son parcours dans `app/e2e/`.
