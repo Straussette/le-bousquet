@@ -74,7 +74,7 @@ function baseSeed(): HouseData {
     guide: {
       settings: {
         intro: 'Bienvenue au Bousquet ! Voici tout ce qu’il faut pour arriver, vous installer et profiter du coin. (Texte d’exemple de la démo.)',
-        address: 'Le Bousquet, Saint-Merd-de-Lapleau, Corrèze',
+        address: 'Lieu-dit, commune (exemple)',
         latitude: null, longitude: null,
         access: 'Exemple : après le panneau du hameau, prendre le chemin à gauche ; se garer devant la grange.',
         share_token: '33333333-3333-4333-8333-333333333333',
