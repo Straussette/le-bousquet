@@ -1,6 +1,6 @@
 import type { ISODate, Photo, Stay } from './types';
 
-export const PHOTO_MAX_SIDE = 2000;
+export const PHOTO_MAX_SIDE = 1600;
 export const THUMB_MAX_SIDE = 480;
 
 /** Size of an image shrunk to fit `max` on its longer side; never enlarged. */

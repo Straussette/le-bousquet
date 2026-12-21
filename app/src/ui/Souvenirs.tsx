@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { blockSpan, groupPhotos, type PhotoGroup } from '../domain/photos';
+import { isNetworkError, retryOnNetwork } from '../domain/retry';
 import type { Photo } from '../domain/types';
 import type { PhotoSize } from '../data/store';
 import { canEditPhoto, useHouse } from '../house';
@@ -55,14 +56,17 @@ export function Souvenirs() {
     for (const [i, f] of files.entries()) {
       setProgress(files.length > 1 ? `Envoi de la photo ${i + 1} sur ${files.length}…` : 'Envoi de la photo…');
       try {
-        await h.store.addPhoto(await preparePhoto(f));
+        const photo = await preparePhoto(f);
+        await retryOnNetwork(() => h.store.addPhoto(photo));
       } catch (e) {
-        failed.push(`${f.name} (${e instanceof Error ? e.message : String(e)})`);
+        failed.push(`${f.name} (${isNetworkError(e) ? 'connexion coupée' : e instanceof Error ? e.message : String(e)})`);
       }
     }
     setProgress(null);
     await h.reload();
-    if (failed.length) void tell(`Ces photos n’ont pas pu être ajoutées : ${failed.join(', ')}.`);
+    if (failed.length) {
+      void tell(`Ces photos n’ont pas pu être ajoutées : ${failed.join(', ')}. Vous pouvez les choisir à nouveau, les autres sont bien dans l’album.`);
+    }
   };
 
   return (

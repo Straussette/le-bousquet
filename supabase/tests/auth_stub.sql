@@ -17,6 +17,6 @@ grant usage on schema storage to authenticated;
 grant select, insert, update, delete on storage.objects to authenticated;
 
 -- Like Supabase: anon and authenticated get table privileges by default; RLS does the filtering.
+-- Functions get no default grant beyond PUBLIC, as in production: each one is granted explicitly.
 grant usage on schema public to anon, authenticated;
 alter default privileges in schema public grant all on tables to anon, authenticated;
-alter default privileges in schema public grant all on functions to anon, authenticated;
