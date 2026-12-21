@@ -1,0 +1,50 @@
+import { expect, expectNoOverflow, openAs, switchTo, tab, test } from './fixtures';
+
+test('the photo album: upload, shrink, caption, remove', async ({ page }) => {
+  await openAs(page, 'anne');
+  await tab(page, 'Souvenirs').click();
+  await expect(page.getByRole('heading', { name: 'Souvenirs' })).toBeVisible();
+  await expect(page.locator('.photo-thumb')).toHaveCount(4);
+  expect(await page.locator('.photo-group').count()).toBeGreaterThanOrEqual(2);
+
+  // A big phone photo is shrunk; a broken file is reported, not fatal.
+  const jpeg = await page.evaluate(async () => {
+    const c = document.createElement('canvas');
+    c.width = 4032; c.height = 3024;
+    const g = c.getContext('2d')!;
+    g.fillStyle = '#4f6b3a'; g.fillRect(0, 0, 4032, 3024);
+    const blob: Blob = await new Promise((r) => c.toBlob((b) => r(b!), 'image/jpeg', 0.9));
+    return Array.from(new Uint8Array(await blob.arrayBuffer()));
+  });
+  await page.locator('input[type=file]').setInputFiles([
+    { name: 'IMG_0001.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(jpeg) },
+    { name: 'broken.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('not a picture') },
+  ]);
+  await expect(page.getByText('Ces photos n’ont pas pu être ajoutées')).toBeVisible();
+  await page.locator('.dialog button').first().click();
+  await expect(page.locator('.photo-thumb')).toHaveCount(5);
+
+  await page.locator('.photo-thumb').first().click();
+  const img = page.locator('.photo-full img');
+  await expect(img).toBeVisible();
+  expect(await img.evaluate((i: HTMLImageElement) => [i.naturalWidth, i.naturalHeight])).toEqual([1600, 1200]);
+  await page.getByRole('button', { name: 'Ajouter une légende' }).click();
+  await page.getByLabel('Légende').fill('Le grand ménage');
+  await page.getByRole('button', { name: 'Enregistrer' }).click();
+  await expect(page.getByText('Le grand ménage')).toBeVisible();
+  await expect(page.getByText('Ajoutée par Anne')).toBeVisible();
+  await page.getByRole('button', { name: 'Plus ancienne ›' }).click();
+  await expect(page.getByText('2 / 5')).toBeVisible();
+
+  // Léa can remove her photo, not Claire's.
+  await switchTo(page, 'lea');
+  await page.goto('/#/souvenir/ph1');
+  await expect(page.getByText('Ajoutée par Claire')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Retirer la photo' })).toHaveCount(0);
+  await page.goto('/#/souvenir/ph2');
+  await page.getByRole('button', { name: 'Retirer la photo' }).click();
+  await page.locator('.dialog').getByRole('button', { name: 'Retirer' }).click();
+  await expect(page.getByRole('heading', { name: 'Souvenirs' })).toBeVisible();
+  await expect(page.locator('.photo-thumb')).toHaveCount(4);
+  await expectNoOverflow(page);
+});

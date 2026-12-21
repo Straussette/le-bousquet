@@ -46,6 +46,9 @@ VITE_SUPABASE_ANON_KEY=...
 ```sh
 cd app && npm test && npm run build   # logique et compilation
 supabase/tests/run.sh                  # schéma et règles d'accès (binaires Postgres 15+ requis)
+cd app && npm run e2e                  # le site dans un navigateur (Playwright, mode démo)
 ```
 
-La CI lance les deux à chaque PR. Un push sur `main` publie le site sur GitHub Pages.
+Les tests de bout en bout (`app/e2e/`) construisent l'app en mode démo et la parcourent sur un écran de téléphone : venues, dépenses, comptes, papiers, locations, livret, Souvenirs, La maison. Ils échouent sur toute erreur JavaScript ou tout défilement horizontal. Le premier lancement demande `npx playwright install chromium`.
+
+La CI lance les trois à chaque PR. Elle vérifie aussi la vraie build (`E2E_PROD=1`) : la page de connexion s'affiche et la base répond. Un push sur `main` publie le site sur GitHub Pages.
