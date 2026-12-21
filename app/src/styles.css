@@ -210,3 +210,12 @@ textarea { font: inherit; padding: 12px; border-radius: 10px; border: 1px solid 
 .photo-full { width: 100%; max-height: 75vh; border-radius: var(--radius); overflow: hidden; background: var(--accent-soft); display: flex; justify-content: center; }
 .photo-full img { max-width: 100%; max-height: 75vh; object-fit: contain; display: block; }
 .photo-caption { font-size: 1.15rem; font-weight: 600; }
+
+/* La maison: the guide for the family */
+.house-card { display: flex; flex-direction: column; gap: 4px; text-decoration: none; color: var(--text); border-left: 6px solid var(--accent); }
+.house-card strong { font-size: 1.25rem; color: var(--accent); }
+.entry-links { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 4px; }
+.entry-links .button { text-decoration: none; }
+.entry-footer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 4px 0 0; }
+.entry-footer .link { margin-left: auto; }
+.tag { display: inline-block; padding: 1px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--text); font-weight: 600; }

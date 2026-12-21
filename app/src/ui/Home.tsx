@@ -23,6 +23,11 @@ export function Home() {
         <Link className="button big secondary" to="/depense/nouvelle">J’ajoute une dépense</Link>
       </div>
 
+      <Link className="card house-card" to="/maison">
+        <strong>La maison</strong>
+        <span className="muted">Infos pratiques, codes, bons plans du coin</span>
+      </Link>
+
       <section className="card">
         <h2>Au Bousquet en ce moment</h2>
         {here.length === 0 ? <p className="muted">Personne en ce moment.</p> : (

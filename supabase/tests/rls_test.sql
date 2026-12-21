@@ -252,6 +252,10 @@ set role authenticated;
 set request.jwt.claim.sub = '10000000-0000-0000-0000-00000000000b';
 update guide_settings set intro = 'Bienvenue', latitude = 45.2, longitude = 2.1;
 insert into guide_items (kind, title, url) values ('info', 'Wi-Fi', ''), ('reco', 'Marché', 'https://example.org');
+insert into guide_items (kind, title, body, family_only, created_by) values
+  ('info', 'Code du portail', '1234', true, '00000000-0000-0000-0000-00000000000b');
+insert into guide_items (kind, category, title, phone, address, created_by) values
+  ('reco', 'manger', 'Auberge', '05 00 00 00 04', 'Le bourg', '00000000-0000-0000-0000-00000000000b');
 do $$ begin
   assert (select intro from guide_settings) = 'Bienvenue', 'Léa edits the guide';
   begin
@@ -286,7 +290,12 @@ do $$ begin
   end;
   assert public_guide('60000000-0000-0000-0000-000000000002') is null, 'wrong token gives nothing';
   assert (public_guide('60000000-0000-0000-0000-000000000001') ->> 'intro') = 'Bienvenue', 'right token gives the guide';
-  assert json_array_length(public_guide('60000000-0000-0000-0000-000000000001') -> 'items') = 2, 'with its items';
+  assert json_array_length(public_guide('60000000-0000-0000-0000-000000000001') -> 'items') = 3, 'with its items';
+  assert position('Code du portail' in public_guide('60000000-0000-0000-0000-000000000001')::text) = 0, 'family-only entries stay out';
+  assert position('1234' in public_guide('60000000-0000-0000-0000-000000000001')::text) = 0, 'family-only text stays out';
+  assert (select x ->> 'phone' from json_array_elements(public_guide('60000000-0000-0000-0000-000000000001') -> 'items') x
+    where x ->> 'title' = 'Auberge') = '05 00 00 00 04', 'tips carry their phone';
+  assert (public_guide('60000000-0000-0000-0000-000000000001')::text like '%created_by%') = false, 'who added a tip is not shown to guests';
   assert (public_guide('60000000-0000-0000-0000-000000000001') -> 'items' -> 0 ->> 'important') = 'false', 'with the important flag';
   assert (public_guide('60000000-0000-0000-0000-000000000001')::jsonb ? 'share_token') = false, 'token not leaked';
 end $$;

@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { directionLinks, mapEmbedUrl, parseLocation } from '../domain/places';
 import type { GuideItem, PublicGuide } from '../domain/types';
 import type { Store } from '../data/store';
-import { linkify } from '../domain/text';
+import { linkify, telHref } from '../domain/text';
 import { useHouse } from '../house';
 import { BackTitle, Field } from './bits';
 import { ask, tell } from './dialog';
@@ -52,8 +52,14 @@ function groups(items: GuideItem[], kind: GuideItem['kind'], cats: Record<string
   return Object.keys(cats).map((c) => ({ c, label: cats[c], items: list.filter((i) => catOf(i) === c) })).filter((g) => g.items.length);
 }
 
-/** The guide as a guest sees it. Also used for the members' preview. */
-export function GuideView({ guide }: { guide: PublicGuide }) {
+/** What the family view adds: family-only entries, who added what, and editing. */
+export interface FamilyView {
+  memberName: (id: string | null) => string;
+  onEdit: (item: GuideItem) => void;
+}
+
+/** The guide as a guest sees it, or, with `family`, the members' page "La maison". */
+export function GuideView({ guide, family }: { guide: PublicGuide; family?: FamilyView }) {
   const point = guide.latitude !== null && guide.longitude !== null ? { lat: guide.latitude, lon: guide.longitude } : null;
   const links = directionLinks(point, guide.address);
   const infos = groups(guide.items, 'info', INFO_CATEGORIES);
@@ -61,11 +67,18 @@ export function GuideView({ guide }: { guide: PublicGuide }) {
 
   return (
     <div className="guide">
-      <header className="guide-head">
-        <img src="maison.svg" alt="" className="logo" />
-        <h1>Bienvenue au Bousquet</h1>
-        {guide.intro && <RichText text={guide.intro} />}
-      </header>
+      {family ? (
+        <header>
+          <h1>La maison</h1>
+          <p className="hint">Les infos pratiques et les bons plans de la famille. Ce qui est marqué « Famille » n’est jamais montré aux invités.</p>
+        </header>
+      ) : (
+        <header className="guide-head">
+          <img src="maison.svg" alt="" className="logo" />
+          <h1>Bienvenue au Bousquet</h1>
+          {guide.intro && <RichText text={guide.intro} />}
+        </header>
+      )}
 
       {(point || guide.address || guide.access) && (
         <section className="card">
@@ -93,9 +106,10 @@ export function GuideView({ guide }: { guide: PublicGuide }) {
               {g.c === 'depart'
                 ? <ul className="plain checklist">{g.items.map((i) => (
                     <li key={i.id}><label className="check"><input type="checkbox" />
-                      <span><strong className={i.important ? 'important-text' : ''}>{i.title}</strong>{i.body && <RichText text={i.body} />}</span></label></li>
+                      <span><strong className={i.important ? 'important-text' : ''}>{i.title}</strong>{i.body && <RichText text={i.body} />}</span></label>
+                      {family && <EntryFooter item={i} family={family} />}</li>
                   ))}</ul>
-                : g.items.map((i) => <GuideEntry key={i.id} item={i} />)}
+                : g.items.map((i) => <GuideEntry key={i.id} item={i} family={family} />)}
             </div>
           ))}
         </section>
@@ -103,26 +117,76 @@ export function GuideView({ guide }: { guide: PublicGuide }) {
 
       {recos.length > 0 && (
         <section className="card">
-          <h2>Nos recommandations</h2>
+          <h2>{family ? 'Bons plans' : 'Nos recommandations'}</h2>
           {recos.map((g) => (
             <div key={g.c} className="guide-group">
               <h3>{g.label}</h3>
-              {g.items.map((i) => <GuideEntry key={i.id} item={i} />)}
+              {g.items.map((i) => <GuideEntry key={i.id} item={i} family={family} />)}
             </div>
           ))}
         </section>
       )}
-      <p className="hint center no-print">Bon séjour !{!import.meta.env.VITE_EMBEDDED && <> <button className="link" onClick={() => window.print()}>Imprimer ce livret</button></>}</p>
+      {!family && <p className="hint center no-print">Bon séjour !{!import.meta.env.VITE_EMBEDDED && <> <button className="link" onClick={() => window.print()}>Imprimer ce livret</button></>}</p>}
     </div>
   );
 }
 
-function GuideEntry({ item }: { item: GuideItem }) {
+function GuideEntry({ item, family }: { item: GuideItem; family?: FamilyView }) {
+  const tel = item.phone ? telHref(item.phone) : null;
+  const way = item.address ? directionLinks(null, item.address) : null;
   return (
     <div className={`guide-entry ${item.important ? 'important' : ''}`}>
       <strong>{item.important && '⚠️ '}{item.title}</strong>
       {item.body && <RichText text={item.body} />}
-      {item.url && <a href={item.url} target="_blank" rel="noreferrer" className="small">Plus d’infos ›</a>}
+      {item.address && <p className="small">{item.address}</p>}
+      {(tel || way || item.url) && (
+        <div className="entry-links">
+          {tel && <a className="button small-button" href={tel}>Appeler {item.phone}</a>}
+          {way && <a className="button small-button secondary" href={way.google} target="_blank" rel="noreferrer">Itinéraire</a>}
+          {item.url && <a className="button small-button secondary" href={item.url} target="_blank" rel="noreferrer">Site</a>}
+        </div>
+      )}
+      {family && <EntryFooter item={item} family={family} />}
+    </div>
+  );
+}
+
+function EntryFooter({ item, family }: { item: GuideItem; family: FamilyView }) {
+  return (
+    <p className="entry-footer muted small">
+      {item.family_only && <span className="tag">Famille</span>}
+      {item.created_by && <span>Ajouté par {family.memberName(item.created_by)}</span>}
+      <button className="link" onClick={() => family.onEdit(item)} aria-label={`Modifier ${item.title}`}>Modifier</button>
+    </p>
+  );
+}
+
+/** "La maison": the guide for members, with family-only entries; everyone can add and correct. */
+export function HouseInfo() {
+  const h = useHouse();
+  const { share_token: _t, ...settings } = h.guide.settings;
+  const [edit, setEdit] = useState<GuideItem | { kind: GuideItem['kind'] } | null>(null);
+  useEffect(() => {
+    if (edit) window.scrollTo(0, 0);
+  }, [edit]);
+
+  if (edit) {
+    const kind = edit.kind;
+    const count = h.guide.items.filter((i) => i.kind === kind).length;
+    return (
+      <div className="page">
+        <BackTitle>{'id' in edit ? 'Modifier' : kind === 'reco' ? 'Nouveau bon plan' : 'Nouvelle info'}</BackTitle>
+        <ItemForm item={'id' in edit ? edit : null} kind={kind} count={count} onDone={() => setEdit(null)} />
+      </div>
+    );
+  }
+  return (
+    <div className="page">
+      <GuideView guide={{ ...settings, items: h.guide.items }} family={{ memberName: h.memberName, onEdit: setEdit }} />
+      <div className="actions">
+        <button className="big" onClick={() => setEdit({ kind: 'reco' })}>Ajouter un bon plan</button>
+        <button className="big secondary" onClick={() => setEdit({ kind: 'info' })}>Ajouter une info pratique</button>
+      </div>
     </div>
   );
 }
@@ -153,7 +217,7 @@ export function GuideEditor() {
     return (
       <div className="page">
         <div className="info spread no-print"><span>Aperçu, tel que les invités le voient</span><button className="small-button" onClick={() => setPreview(false)}>Revenir</button></div>
-        <GuideView guide={{ ...rest, items }} />
+        <GuideView guide={{ ...rest, items: items.filter((i) => !i.family_only) }} />
       </div>
     );
   }
@@ -173,12 +237,12 @@ export function GuideEditor() {
         return (
           <section key={kind} className="card">
             <h2>{kind === 'info' ? 'Infos pratiques' : 'Recommandations'}</h2>
-            {kind === 'info' && <p className="hint">Pièce par pièce, consignes de départ, contacts utiles… Les numéros de téléphone deviennent cliquables. Évitez les codes d’alarme ou de boîte à clés : la page est visible par toute personne qui a le lien.</p>}
+            {kind === 'info' && <p className="hint">Pièce par pièce, consignes de départ, contacts utiles… Les numéros de téléphone deviennent cliquables. Codes d’alarme, de boîte à clés ou du Wi-Fi : cochez « Famille seulement », ils n’apparaîtront jamais dans le lien des invités.</p>}
             <ul className="plain rows">
               {list.map((i) => (
                 <li key={i.id}>
                   <button className="row-link spread" onClick={() => setEdit(i)}>
-                    <span>{i.title}<span className="muted small block">{cats[i.category] ?? cats[Object.keys(cats).at(-1)!]}</span></span>
+                    <span>{i.title}<span className="muted small block">{cats[i.category] ?? cats[Object.keys(cats).at(-1)!]}{i.family_only && ' · famille seulement'}</span></span>
                     <span className="muted">Modifier</span>
                   </button>
                 </li>
@@ -276,7 +340,7 @@ function SettingsCard() {
   );
 }
 
-function ItemForm({ item, kind, count, onDone }: { item: GuideItem | null; kind: GuideItem['kind']; count: number; onDone: () => void }) {
+export function ItemForm({ item, kind, count, onDone }: { item: GuideItem | null; kind: GuideItem['kind']; count: number; onDone: () => void }) {
   const h = useHouse();
   const cats = kind === 'info' ? INFO_CATEGORIES : RECO_CATEGORIES;
   const [title, setTitle] = useState(item?.title ?? '');
@@ -284,6 +348,10 @@ function ItemForm({ item, kind, count, onDone }: { item: GuideItem | null; kind:
   const [body, setBody] = useState(item?.body ?? '');
   const [url, setUrl] = useState(item?.url ?? '');
   const [important, setImportant] = useState(item?.important ?? false);
+  const [familyOnly, setFamilyOnly] = useState(item?.family_only ?? false);
+  const [phone, setPhone] = useState(item?.phone ?? '');
+  const [address, setAddress] = useState(item?.address ?? '');
+  const withContact = kind === 'reco' || category === 'contacts' || category === 'urgences';
   const urlBad = url.trim() !== '' && !/^https?:\/\/\S+$/i.test(url.trim());
 
   const submit = async (ev: FormEvent) => {
@@ -291,6 +359,7 @@ function ItemForm({ item, kind, count, onDone }: { item: GuideItem | null; kind:
     if (!title.trim() || urlBad) return;
     const ok = await h.act(() => h.store.saveGuideItem({
       id: item?.id, kind, category, title: title.trim(), body: body.trim(), url: url.trim(), position: item?.position ?? count + 1, important,
+      family_only: familyOnly, phone: withContact ? phone.trim() : '', address: withContact ? address.trim() : '',
     }));
     if (ok) onDone();
   };
@@ -307,10 +376,18 @@ function ItemForm({ item, kind, count, onDone }: { item: GuideItem | null; kind:
         </select>
       </Field>
       <Field label={kind === 'info' ? 'Explication' : 'Pourquoi on aime'}><textarea rows={4} value={body} onChange={(e) => setBody(e.target.value)} /></Field>
+      {withContact && (
+        <>
+          <Field label="Téléphone (facultatif)"><input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="05 55 …" /></Field>
+          <Field label="Adresse (facultatif)" hint="Avec la commune : un bouton « Itinéraire » s’affiche."><input value={address} onChange={(e) => setAddress(e.target.value)} /></Field>
+        </>
+      )}
       <Field label="Lien (facultatif)" hint="Site, page Google Maps, horaires…"><input type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://…" /></Field>
       {urlBad && <p className="error">Le lien doit commencer par https://</p>}
       <label className="check"><input type="checkbox" checked={important} onChange={(e) => setImportant(e.target.checked)} />
         Important (mis en évidence)</label>
+      <label className="check"><input type="checkbox" checked={familyOnly} onChange={(e) => setFamilyOnly(e.target.checked)} />
+        Famille seulement : jamais montré aux invités du livret</label>
       {kind === 'info' && category === 'depart' && <p className="hint">« Avant de partir » s’affiche en liste à cocher : une consigne par entrée.</p>}
       <div className="row-buttons">
         <button type="submit" disabled={!title.trim() || urlBad}>Enregistrer</button>

@@ -12,7 +12,7 @@ import { Expenses } from './ui/Expenses';
 import { Home } from './ui/Home';
 import { Login } from './ui/Login';
 import { Join } from './ui/Join';
-import { GuideEditor, PublicGuidePage } from './ui/Guide';
+import { GuideEditor, HouseInfo, PublicGuidePage } from './ui/Guide';
 import { captureInvite, clearInvite, pendingInvite } from './invite';
 import { Settings } from './ui/Settings';
 import { PhotoView, Souvenirs } from './ui/Souvenirs';
@@ -64,6 +64,7 @@ function Shell() {
           <Route path="/souvenir/:id" element={<PhotoView />} />
           <Route path="/reglages" element={<Settings />} />
           <Route path="/livret" element={<GuideEditor />} />
+          <Route path="/maison" element={<HouseInfo />} />
           <Route path="/rejoindre/:token" element={h.store.demo ? <DemoJoin /> : <Home />} />
           <Route path="*" element={<Home />} />
         </Routes>
