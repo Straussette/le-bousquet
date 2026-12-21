@@ -10,6 +10,7 @@ App web de la maison de famille du Bousquet : calendrier des venues, dépenses p
 - La logique de répartition vit dans `app/src/domain/` en fonctions pures, avec tests Vitest. Les droits sont appliqués par la base (RLS) ; l'interface ne fait que les refléter.
 - Fichiers (papiers) : bucket Storage privé `documents`, chemin `<id du papier>/<nom du fichier>`, règles d'accès calquées sur la table `documents`.
 - Justificatifs : bucket privé `receipts`, chemin `<id de la dépense>/<id du fichier>/<nom>` ; le premier dossier sert aux règles d'accès.
+- Photos (Souvenirs) : bucket privé `photos`, chemins `<id de la photo>/photo.jpg` et `thumb.jpg`, réduites dans le navigateur avant l'envoi.
 - Connexion : code à 6 chiffres ou lien (PKCE) ; invitation par `#/rejoindre/<jeton>`, gardé dans le navigateur jusqu'à l'inscription (`app/src/invite.ts`).
 - Livret d'accueil : seule porte pour un visiteur sans compte, la fonction `public_guide(token)` ; aucune table n'est lisible par `anon` (les tests le vérifient, avec les droits par défaut de Supabase).
 - Un changement de schéma = une nouvelle migration dans `supabase/migrations/`, plus des tests dans `supabase/tests/rls_test.sql`.

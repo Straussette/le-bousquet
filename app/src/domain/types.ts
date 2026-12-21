@@ -131,3 +131,15 @@ export interface GuideItem {
 
 /** What a guest receives: no share token. */
 export type PublicGuide = Omit<GuideSettings, 'share_token'> & { items: GuideItem[] };
+
+/** A photo of the shared album. Files: '<id>/photo.jpg' and '<id>/thumb.jpg' in the 'photos' bucket. */
+export interface Photo {
+  id: string;
+  caption: string;
+  taken_on: ISODate;
+  width: number;
+  height: number;
+  size_bytes: number;
+  created_by: string | null;
+  created_at: string;
+}

@@ -1,7 +1,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import type { Expense, ExpenseFile, GuideItem, GuideSettings, HouseDocument, PublicGuide, RecurringCharge, Role, SplitKey } from '../domain/types';
-import type { DocumentMeta, HouseData, New, Store } from './store';
-import { documentPath, newId } from './store';
+import type { Expense, ExpenseFile, GuideItem, GuideSettings, HouseDocument, Photo, PublicGuide, RecurringCharge, Role, SplitKey } from '../domain/types';
+import type { DocumentMeta, HouseData, New, NewPhoto, PhotoSize, Store } from './store';
+import { documentPath, newId, photoPath } from './store';
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
@@ -31,7 +31,7 @@ export class SupabaseStore implements Store {
   constructor(private db: SupabaseClient) {}
 
   async load(): Promise<HouseData> {
-    const [members, stays, keys, expenses, settlements, documents, charges, files, invites, guideSettings, guideItems] = await Promise.all([
+    const [members, stays, keys, expenses, settlements, documents, charges, files, invites, guideSettings, guideItems, photos] = await Promise.all([
       this.db.from('members').select('id, display_name, role, email, user_id, color').order('created_at'),
       this.db.from('stays').select('*').order('arrival'),
       this.db.from('split_keys').select('*, shares:split_key_shares(member_id, weight)').order('created_at'),
@@ -43,6 +43,7 @@ export class SupabaseStore implements Store {
       this.db.from('invites').select('token, role, revoked').eq('revoked', false),
       this.db.from('guide_settings').select('intro, address, latitude, longitude, access, share_token').maybeSingle(),
       this.db.from('guide_items').select('*').order('position'),
+      this.db.from('photos').select('*').order('taken_on', { ascending: false }),
     ]);
     const num = <T extends { weight: unknown }>(xs: T[]) => xs.map((x) => ({ ...x, weight: Number(x.weight) }));
     return {
@@ -59,6 +60,7 @@ export class SupabaseStore implements Store {
         settings: (check(guideSettings) as GuideSettings | null) ?? { intro: '', address: '', latitude: null, longitude: null, access: '', share_token: null },
         items: check(guideItems) as GuideItem[],
       },
+      photos: (check(photos) as Photo[]).map((p) => ({ ...p, size_bytes: Number(p.size_bytes) })),
     } as HouseData;
   }
 
@@ -166,6 +168,38 @@ export class SupabaseStore implements Store {
   }
   async documentUrl(doc: HouseDocument) {
     return check(await this.db.storage.from('documents').createSignedUrl(doc.storage_path, 600)).signedUrl;
+  }
+  async addPhoto({ photo, thumb, ...meta }: NewPhoto) {
+    const id = newId();
+    check(await this.db.from('photos').insert({ ...meta, id, size_bytes: photo.size + thumb.size, created_by: await this.myMemberId() }));
+    const bucket = this.db.storage.from('photos');
+    const sent: string[] = [];
+    try {
+      for (const [size, blob] of [['photo', photo], ['thumb', thumb]] as const) {
+        check(await bucket.upload(photoPath(id, size), blob, { contentType: 'image/jpeg' }));
+        sent.push(photoPath(id, size));
+      }
+    } catch (e) {
+      if (sent.length) await bucket.remove(sent);
+      await this.db.from('photos').delete().eq('id', id);
+      throw e;
+    }
+  }
+  async updatePhoto(id: string, changes: Pick<Photo, 'caption' | 'taken_on'>) {
+    check(await this.db.from('photos').update(changes).eq('id', id));
+  }
+  async deletePhoto(p: Photo) {
+    check(await this.db.storage.from('photos').remove([photoPath(p.id, 'photo'), photoPath(p.id, 'thumb')]));
+    check(await this.db.from('photos').delete().eq('id', p.id));
+  }
+  async photoUrls(ids: string[], size: PhotoSize) {
+    if (!ids.length) return {};
+    const links = check(await this.db.storage.from('photos').createSignedUrls(ids.map((id) => photoPath(id, size)), 3600));
+    const out: Record<string, string> = {};
+    links.forEach((l, i) => {
+      if (l.signedUrl) out[ids[i]] = l.signedUrl;
+    });
+    return out;
   }
   private async myMemberId(): Promise<string | null> {
     return check(await this.db.rpc('current_member_id')) as string | null;

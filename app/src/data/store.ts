@@ -1,4 +1,4 @@
-import type { Expense, ExpenseFile, GuideItem, GuideSettings, HouseDocument, Invite, PublicGuide, Member, RecurringCharge, Role, Settlement, SplitKey, Stay } from '../domain/types';
+import type { Expense, ExpenseFile, GuideItem, GuideSettings, HouseDocument, Invite, Photo, PublicGuide, Member, RecurringCharge, Role, Settlement, SplitKey, Stay } from '../domain/types';
 
 export interface HouseData {
   members: Member[];
@@ -12,6 +12,7 @@ export interface HouseData {
   /** Readable by managers only. */
   invites: Invite[];
   guide: { settings: GuideSettings; items: GuideItem[] };
+  photos: Photo[];
 }
 
 export type New<T extends { id: string }> = Omit<T, 'id'> & { id?: string };
@@ -48,7 +49,17 @@ export interface Store {
   deleteDocument(doc: HouseDocument): Promise<void>;
   /** A short-lived link to open the file. */
   documentUrl(doc: HouseDocument): Promise<string>;
+  /** Records the photo, then uploads its two files (already shrunk). */
+  addPhoto(p: NewPhoto): Promise<void>;
+  updatePhoto(id: string, changes: Pick<Photo, 'caption' | 'taken_on'>): Promise<void>;
+  deletePhoto(p: Photo): Promise<void>;
+  /** Short-lived links to show photos, by photo id. */
+  photoUrls(ids: string[], size: PhotoSize): Promise<Record<string, string>>;
 }
+
+export type PhotoSize = 'photo' | 'thumb';
+export type NewPhoto = Pick<Photo, 'caption' | 'taken_on' | 'width' | 'height'> & { photo: Blob; thumb: Blob };
+export const photoPath = (id: string, size: PhotoSize) => `${id}/${size}.jpg`;
 
 export type DocumentMeta = Pick<HouseDocument, 'title' | 'category' | 'doc_date' | 'note' | 'visibility' | 'expense_id'>;
 

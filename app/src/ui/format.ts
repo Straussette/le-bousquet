@@ -38,3 +38,14 @@ export function periodLabel(start: ISODate, end: ISODate): string {
   const first = start.slice(0, 4) === last.slice(0, 4) ? monthOnly.format(at(start)) : monthShort.format(at(start));
   return `${first} – ${monthShort.format(at(last))}`;
 }
+
+const dayOnly = opts({ day: 'numeric' });
+const dayMonth = opts({ day: 'numeric', month: 'long' });
+
+/** Days from start to end, both included: "Du 12 au 20 juillet 2027", "Du 28 juin au 3 juillet 2027". */
+export function dayRange(start: ISODate, end: ISODate): string {
+  if (start === end) return `Le ${long.format(at(start))}`;
+  const first = start.slice(0, 7) === end.slice(0, 7) ? dayOnly.format(at(start))
+    : start.slice(0, 4) === end.slice(0, 4) ? dayMonth.format(at(start)) : long.format(at(start));
+  return `Du ${first} au ${long.format(at(end))}`;
+}
