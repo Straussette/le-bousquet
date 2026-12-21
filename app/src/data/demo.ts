@@ -88,9 +88,14 @@ function baseSeed(): HouseData {
         { id: 'g10', kind: 'info', category: 'depart', title: 'Éteindre les sèche-serviettes', body: '', url: '', position: 6, important: true },
         { id: 'g11', kind: 'info', category: 'depart', title: 'Rendre les clés', body: '', url: '', position: 7 },
         { id: 'g4', kind: 'info', category: 'urgences', title: 'Numéros d’urgence', body: 'Urgences : 112. Samu : 15. Pompiers : 18.', url: '', position: 8 },
+        { id: 'g12', kind: 'info', category: 'piece_de_vie', title: 'Code du Wi-Fi', body: 'Exemple d’info pour la famille seulement : le code est noté sous la box.', url: '', position: 9, family_only: true, created_by: 'claire' },
         { id: 'g5', kind: 'reco', category: 'balade', title: 'Point de vue sur la Dordogne', body: 'Exemple de recommandation : la vue sur les gorges.', url: '', position: 1 },
         { id: 'g6', kind: 'reco', category: 'balade', title: 'Cascade de Redenat', body: 'Exemple de recommandation : à compléter par la famille.', url: '', position: 2 },
         { id: 'g7', kind: 'reco', category: 'marche', title: 'Marché du coin', body: 'Exemple : jour et lieu du marché.', url: '', position: 3 },
+        { id: 'g13', kind: 'reco', category: 'manger', title: 'L’auberge du village', body: 'Exemple de bon plan : cuisine du coin, terrasse. Réserver le week-end.', url: '', position: 4,
+          phone: '05 00 00 00 05', address: 'Le bourg, commune (exemple)', created_by: 'lea' },
+        { id: 'g14', kind: 'reco', category: 'enfants', title: 'Ferme pédagogique', body: 'Exemple : les enfants nourrissent les animaux. Ouvert l’été.', url: '', position: 5,
+          phone: '06 00 00 00 06', address: '', created_by: 'tom', family_only: true },
       ],
     },
     photos: [
@@ -247,7 +252,8 @@ export class DemoStore implements Store {
     this.persist();
   }
   async saveGuideItem(i: Parameters<Store['saveGuideItem']>[0]) {
-    this.data.guide.items = this.upsert<GuideItem>(this.data.guide.items, i);
+    const before = this.data.guide.items.find((x) => x.id === i.id);
+    this.data.guide.items = this.upsert<GuideItem>(this.data.guide.items, { ...i, created_by: before ? before.created_by ?? null : this.me() });
     this.persist();
   }
   async deleteGuideItem(id: string) {
@@ -261,7 +267,9 @@ export class DemoStore implements Store {
   async publicGuide(token: string): Promise<PublicGuide | null> {
     const { share_token, ...rest } = this.data.guide.settings;
     if (!share_token || share_token !== token) return null;
-    return structuredClone({ ...rest, items: this.data.guide.items });
+    // Like the database: family-only entries and who added what never reach guests.
+    const items = this.data.guide.items.filter((i) => !i.family_only).map(({ created_by: _by, family_only: _f, ...i }) => i);
+    return structuredClone({ ...rest, items });
   }
   private blobUrl(path: string, title: string) {
     const blob = demoFiles.get(path)

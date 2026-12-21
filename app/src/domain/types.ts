@@ -127,6 +127,10 @@ export interface GuideItem {
   url: string;
   position: number;
   important?: boolean; // shown highlighted
+  family_only?: boolean; // for members only: never in the guests' link
+  phone?: string; // tips and contacts: a number to call
+  address?: string; // tips: where it is, for directions
+  created_by?: string | null; // member who added it (members only)
 }
 
 /** What a guest receives: no share token. */

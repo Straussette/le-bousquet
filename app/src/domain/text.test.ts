@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { linkify } from './text';
+import { linkify, telHref } from './text';
 
 describe('linkify', () => {
   it('makes phone numbers tappable', () => {
@@ -19,5 +19,17 @@ describe('linkify', () => {
       { kind: 'text', text: ' et le 112.' },
     ]);
     expect(linkify('Code 2026 1234')).toEqual([{ kind: 'text', text: 'Code 2026 1234' }]);
+  });
+});
+
+describe('telHref', () => {
+  it('turns a written number into a link to dial', () => {
+    expect(telHref('05 00 00 00 01')).toBe('tel:0500000001');
+    expect(telHref('+33 6 00 00 00 03')).toBe('tel:+33600000003');
+    expect(telHref('06.00.00.00.02')).toBe('tel:0600000002');
+  });
+  it('gives nothing without a number', () => {
+    expect(telHref('')).toBeNull();
+    expect(telHref('sur place')).toBeNull();
   });
 });

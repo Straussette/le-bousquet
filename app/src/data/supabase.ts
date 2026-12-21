@@ -121,7 +121,8 @@ export class SupabaseStore implements Store {
     check(await this.db.from('guide_settings').update(g).eq('id', true));
   }
   async saveGuideItem(i: New<GuideItem>) {
-    await put(this.db, 'guide_items', i);
+    const { created_by: _ignored, ...row } = i;
+    await put(this.db, 'guide_items', i.id ? row : { ...row, created_by: await this.myMemberId() });
   }
   async deleteGuideItem(id: string) {
     check(await this.db.from('guide_items').delete().eq('id', id));

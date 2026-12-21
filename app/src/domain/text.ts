@@ -22,3 +22,9 @@ export function linkify(text: string): TextPart[] {
   if (last < text.length) out.push({ kind: 'text', text: text.slice(last) });
   return out;
 }
+
+/** A phone number as a link the phone can dial: "05 55 12 34 56" → "tel:0555123456". Null if it holds no digits. */
+export function telHref(phone: string): string | null {
+  const digits = phone.trim().replace(/[^\d+]/g, '').replace(/(?!^)\+/g, '');
+  return /\d{3,}/.test(digits) ? `tel:${digits}` : null;
+}

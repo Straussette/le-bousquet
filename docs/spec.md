@@ -114,8 +114,16 @@ Une page pour les amis invités, qui n'ont pas de compte : le plan, les infos pr
 - **Accès par un lien secret** (`#/livret/<jeton>`), sans connexion. La page ne montre que le livret : ni calendrier, ni comptes, ni papiers. Un gestionnaire peut créer le lien, le remplacer (l'ancien ne marche plus) ou le couper.
 - **Venir** : l'adresse, une carte (OpenStreetMap) centrée sur la maison, des boutons d'itinéraire Google Maps, Plans (iPhone) et Waze, les coordonnées GPS, et un texte « Comment arriver ». La position se donne en collant les coordonnées de Google Maps (appui long sur la maison) ou le lien long d'une carte ; les liens courts `maps.app.goo.gl` ne contiennent pas la position et sont refusés avec une explication.
 - **Infos pratiques**, rangées pièce par pièce comme le livret papier de la maison : arrivée et clés, pièce de vie et cuisine, chambres, salles de douche, ordures et tri, cave-fournil-jardin, piscine, avant de partir, contacts utiles, urgences. « Avant de partir » s'affiche en **liste à cocher** (cochée seulement sur l'écran de l'invité, rien n'est enregistré). Une entrée peut être marquée **importante** (mise en évidence). Les **numéros de téléphone** deviennent cliquables. Et les **recommandations** par rubriques (où manger, marchés, balades et points de vue, baignade, à visiter, avec les enfants, et aussi), chacune avec un titre, un texte et un lien facultatif.
-- **Tous les membres** rédigent le livret ; seuls les gestionnaires gèrent le lien. L'écran prévient de ne pas y mettre de code d'alarme ou de boîte à clés : la page est visible par quiconque a le lien.
-- Aperçu « comme un invité » dans l'app, et version imprimable.
+- **Tous les membres** rédigent le livret ; seuls les gestionnaires gèrent le lien.
+- Une entrée peut être **« Famille seulement »** (code du Wi-Fi, de la boîte à clés, astuces internes) : la base ne la donne jamais par le lien des invités (`public_guide` l'écarte), ni le nom de qui l'a ajoutée.
+- Les recommandations, et les entrées « Contacts utiles » et « Urgences », peuvent porter un **téléphone** (bouton « Appeler ») et une **adresse** (bouton « Itinéraire »).
+- Aperçu « comme un invité » dans l'app, sans les entrées « Famille seulement », et version imprimable.
+
+## La maison (pour la famille)
+
+- Une grande carte « La maison » en haut de l'accueil ouvre les infos pratiques et les **bons plans** (les recommandations du livret) en lecture simple, pour tous les membres, y compris les entrées « Famille seulement », signalées par une pastille « Famille ».
+- Chaque entrée indique qui l'a ajoutée et propose « Modifier ». « Ajouter un bon plan » et « Ajouter une info pratique » sont en bas de la page : tout membre peut le faire.
+- La gestion du lien des invités et l'aperçu restent dans « Livret d'accueil » (carte « Pour les invités »).
 
 ## Souvenirs (album photo partagé)
 
@@ -133,6 +141,7 @@ Une page pour les amis invités, qui n'ont pas de compte : le plan, les infos pr
 
 - Infos et tutos : « Ouvrir la maison », « Fermer la maison » en listes à cocher, infos pratiques.
 - Notifications (« Claire arrive vendredi »).
+- Balades : les traces GPX de la famille, avec une carte du tracé, la distance, le dénivelé, et le fichier à télécharger pour la montre ou le téléphone.
 
 ## Technique
 
