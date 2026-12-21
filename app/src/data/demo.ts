@@ -1,8 +1,8 @@
 import { addDays, monthOf, todayISO } from '../domain/dates';
 import { addMonths } from '../domain/recurring';
-import type { ExpenseFile, GuideItem, GuideSettings, HouseDocument, PublicGuide, RecurringCharge, Role } from '../domain/types';
-import type { DocumentMeta, HouseData, New, Store } from './store';
-import { documentPath, newId } from './store';
+import type { ExpenseFile, GuideItem, GuideSettings, HouseDocument, Photo, PublicGuide, RecurringCharge, Role } from '../domain/types';
+import type { DocumentMeta, HouseData, New, NewPhoto, PhotoSize, Store } from './store';
+import { documentPath, newId, photoPath } from './store';
 
 const STORAGE = 'le-bousquet-demo-v1';
 
@@ -93,7 +93,28 @@ function baseSeed(): HouseData {
         { id: 'g7', kind: 'reco', category: 'marche', title: 'Marché du coin', body: 'Exemple : jour et lieu du marché.', url: '', position: 3 },
       ],
     },
+    photos: [
+      demoPhoto('ph1', addDays(month, 3), 'claire', 'Premier feu de la saison'),
+      demoPhoto('ph2', addDays(month, 8), 'lea', 'Partie de baby-foot au grenier'),
+      demoPhoto('ph3', addDays(month, 11), 'lea', ''),
+      demoPhoto('ph4', addDays(month, -25), 'anne', 'Les gorges en automne'),
+    ],
   };
+}
+
+const demoPhoto = (id: string, taken_on: string, by: string, caption: string): Photo =>
+  ({ id, caption, taken_on, width: 1200, height: 900, size_bytes: 0, created_by: by, created_at: `${taken_on}T12:00:00Z` });
+
+/** A drawn landscape standing in for the sample photos (no real picture in the repository). */
+function sampleImage(id: string): string {
+  const hues = [28, 95, 200, 140, 15, 260];
+  const h = hues[[...id].reduce((a, c) => a + c.charCodeAt(0), 0) % hues.length];
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900">
+<defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="hsl(${h},55%,78%)"/><stop offset="1" stop-color="hsl(${h + 30},45%,90%)"/></linearGradient></defs>
+<rect width="1200" height="900" fill="url(#s)"/><circle cx="930" cy="220" r="90" fill="hsl(45,90%,70%)"/>
+<path d="M0 620 L260 420 L470 560 L720 360 L1000 560 L1200 450 L1200 900 L0 900Z" fill="hsl(${h + 60},30%,45%)"/>
+<path d="M0 760 Q300 650 600 740 T1200 700 L1200 900 L0 900Z" fill="hsl(${h + 80},35%,32%)"/></svg>`;
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }
 
 /**
@@ -141,6 +162,7 @@ export class DemoStore implements Store {
     this.data.files ??= fresh.files;
     this.data.invites ??= fresh.invites;
     this.data.guide ??= fresh.guide;
+    this.data.photos ??= fresh.photos;
     this.data.expenses = this.data.expenses.map((e) => ({ ...e, recurring_id: e.recurring_id ?? null, recurring_period: e.recurring_period ?? null }));
   }
 
@@ -273,5 +295,39 @@ export class DemoStore implements Store {
   }
   async documentUrl(doc: HouseDocument) {
     return this.blobUrl(doc.storage_path, doc.title);
+  }
+  async addPhoto({ photo, thumb, ...meta }: NewPhoto) {
+    const id = newId();
+    demoFiles.set(photoPath(id, 'photo'), photo);
+    demoFiles.set(photoPath(id, 'thumb'), thumb);
+    this.data.photos = [...this.data.photos, { ...meta, id, size_bytes: photo.size + thumb.size, created_by: this.me(), created_at: new Date().toISOString() }];
+    this.persist();
+  }
+  async updatePhoto(id: string, changes: Pick<Photo, 'caption' | 'taken_on'>) {
+    this.data.photos = this.data.photos.map((p) => (p.id === id ? { ...p, ...changes } : p));
+    this.persist();
+  }
+  async deletePhoto(p: Photo) {
+    demoFiles.delete(photoPath(p.id, 'photo'));
+    demoFiles.delete(photoPath(p.id, 'thumb'));
+    this.data.photos = this.data.photos.filter((x) => x.id !== p.id);
+    this.persist();
+  }
+  async photoUrls(ids: string[], size: PhotoSize) {
+    const out: Record<string, string> = {};
+    for (const id of ids) {
+      const blob = demoFiles.get(photoPath(id, size));
+      // Photos added in the demo are kept in memory only; after a reload they show as a drawing.
+      out[id] = blob ? URL.createObjectURL(blob) : sampleImage(id);
+    }
+    return out;
+  }
+  /** The member chosen in the demo bar. */
+  private me(): string | null {
+    try {
+      return localStorage.getItem('le-bousquet-demo-me') ?? 'anne';
+    } catch {
+      return 'anne';
+    }
   }
 }

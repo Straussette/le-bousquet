@@ -102,7 +102,7 @@ Un espace pour la paperasse de la maison : taxe foncière, assurance, factures i
 
 - Un papier : un fichier (PDF ou photo, 20 Mo au plus), un nom, une catégorie, une date, une note facultative (n° de contrat, échéance).
 - **Réservé aux gestionnaires** par défaut : eux seuls le voient, l'ajoutent, le modifient ou le suppriment.
-- Un gestionnaire peut le **partager avec toute la famille** (l'attestation d'assurance, par exemple). Les utilisateurs ne voient que les papiers partagés, et l'onglet Papiers n'apparaît pour eux que s'il y en a.
+- Un gestionnaire peut le **partager avec toute la famille** (l'attestation d'assurance, par exemple). Les utilisateurs ne voient que les papiers partagés. On y accède depuis l'accueil : carte « Gestion » pour les gestionnaires, carte « Papiers de la maison » pour les autres s'il y a des papiers partagés (la barre du bas garde cinq onglets, lisibles sur un téléphone).
 - Un papier peut être **lié à une dépense** : la facture se retrouve depuis l'écran de la dépense.
 - Rangement par catégorie, du plus récent au plus ancien, avec une recherche dès qu'il y en a plusieurs.
 - Les fichiers sont dans un espace de stockage privé ; on les ouvre par un lien valable dix minutes.
@@ -117,10 +117,20 @@ Une page pour les amis invités, qui n'ont pas de compte : le plan, les infos pr
 - **Tous les membres** rédigent le livret ; seuls les gestionnaires gèrent le lien. L'écran prévient de ne pas y mettre de code d'alarme ou de boîte à clés : la page est visible par quiconque a le lien.
 - Aperçu « comme un invité » dans l'app, et version imprimable.
 
+## Souvenirs (album photo partagé)
+
+- Un onglet « Souvenirs » pour tous les membres. Les invités du livret ne le voient pas.
+- « Ajouter des photos » : une ou plusieurs photos du téléphone ou de l'ordinateur. Une légende peut être ajoutée ensuite, en ouvrant la photo.
+- Chaque photo est réduite dans le navigateur avant l'envoi (2000 pixels au plus sur le grand côté, plus une vignette de 480 pixels), pour un envoi rapide et pour tenir dans l'espace gratuit (1 Go, environ 2 500 photos). Pas de vidéos.
+- Date de la photo : celle de la prise de vue quand le fichier la donne, sinon celle du fichier ; modifiable.
+- Album trié de la plus récente à la plus ancienne. Les photos prises pendant une venue de la famille (de l'arrivée au jour du départ inclus) sont regroupées sous cette venue (« Du 12 au 20 juillet 2027 · Anne, Léa ») ; les autres, par mois. Les locations ne servent pas de regroupement.
+- Un appui ouvre la photo en grand, avec sa légende, sa date, qui l'a ajoutée, et des flèches vers la précédente et la suivante.
+- Chacun modifie ou retire ses propres photos ; les gestionnaires peuvent tout modifier ou retirer.
+- Fichiers : bucket privé `photos`, chemins `<id de la photo>/photo.jpg` et `<id de la photo>/thumb.jpg` ; le premier dossier sert aux règles d'accès.
+
 ## Hors version 1 (étapes suivantes)
 
 - Infos et tutos : « Ouvrir la maison », « Fermer la maison » en listes à cocher, infos pratiques.
-- Souvenirs : album photo partagé.
 - Notifications (« Claire arrive vendredi »).
 
 ## Technique

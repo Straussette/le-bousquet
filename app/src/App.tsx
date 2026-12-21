@@ -15,6 +15,7 @@ import { Join } from './ui/Join';
 import { GuideEditor, PublicGuidePage } from './ui/Guide';
 import { captureInvite, clearInvite, pendingInvite } from './invite';
 import { Settings } from './ui/Settings';
+import { PhotoView, Souvenirs } from './ui/Souvenirs';
 import { StayForm } from './ui/StayForm';
 import { ask } from './ui/dialog';
 
@@ -59,6 +60,8 @@ function Shell() {
           <Route path="/papiers" element={<Documents />} />
           <Route path="/papier/nouveau" element={<DocumentForm key="new" />} />
           <Route path="/papier/:id" element={<DocumentForm />} />
+          <Route path="/souvenirs" element={<Souvenirs />} />
+          <Route path="/souvenir/:id" element={<PhotoView />} />
           <Route path="/reglages" element={<Settings />} />
           <Route path="/livret" element={<GuideEditor />} />
           <Route path="/rejoindre/:token" element={h.store.demo ? <DemoJoin /> : <Home />} />
@@ -71,7 +74,7 @@ function Shell() {
         <NavLink to="/calendrier">Calendrier</NavLink>
         <NavLink to="/depenses">Dépenses</NavLink>
         <NavLink to="/comptes">Comptes</NavLink>
-        {(h.isManager || h.documents.length > 0) && <NavLink to="/papiers">Papiers</NavLink>}
+        <NavLink to="/souvenirs">Souvenirs</NavLink>
       </nav>
     </HashRouter>
   );

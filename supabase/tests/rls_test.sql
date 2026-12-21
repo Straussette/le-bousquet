@@ -332,4 +332,67 @@ do $$ begin
 end $$;
 reset role;
 
+-- Souvenirs: every member adds photos; each edits or removes their own, managers any.
+set role authenticated;
+set request.jwt.claim.sub = '10000000-0000-0000-0000-00000000000b';
+insert into photos (id, taken_on, width, height, created_by) values
+  ('80000000-0000-0000-0000-000000000001', '2026-07-14', 2000, 1500, '00000000-0000-0000-0000-00000000000b');
+insert into storage.objects (bucket_id, name) values
+  ('photos', '80000000-0000-0000-0000-000000000001/photo.jpg'),
+  ('photos', '80000000-0000-0000-0000-000000000001/thumb.jpg');
+set request.jwt.claim.sub = '10000000-0000-0000-0000-00000000000a';
+insert into photos (id, taken_on, width, height, created_by) values
+  ('80000000-0000-0000-0000-000000000002', '2026-07-15', 1500, 2000, '00000000-0000-0000-0000-00000000000a');
+insert into storage.objects (bucket_id, name) values ('photos', '80000000-0000-0000-0000-000000000002/photo.jpg');
+set request.jwt.claim.sub = '10000000-0000-0000-0000-00000000000b';
+do $$ begin
+  assert (select count(*) from photos) = 2, 'Léa sees every photo';
+  assert (select count(*) from storage.objects where bucket_id = 'photos') = 3, 'Léa sees every photo file';
+  begin
+    insert into photos (taken_on, width, height, created_by) values ('2026-07-16', 1, 1, '00000000-0000-0000-0000-00000000000a');
+    raise exception 'Léa must not add a photo in Anne''s name';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    insert into storage.objects (bucket_id, name) values ('photos', '80000000-0000-0000-0000-000000000002/thumb.jpg');
+    raise exception 'Léa must not upload into Anne''s photo';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    insert into storage.objects (bucket_id, name) values ('photos', '80000000-0000-0000-0000-000000000009/photo.jpg');
+    raise exception 'a file needs its photo first';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    update photos set created_by = '00000000-0000-0000-0000-00000000000a' where id = '80000000-0000-0000-0000-000000000001';
+    raise exception 'Léa must not give her photo to someone else';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+update photos set caption = 'Le lac' where id = '80000000-0000-0000-0000-000000000001';
+update photos set caption = 'Piraté' where id = '80000000-0000-0000-0000-000000000002';
+delete from storage.objects where name like '80000000-0000-0000-0000-000000000002/%';
+delete from photos where id = '80000000-0000-0000-0000-000000000002';
+do $$ begin
+  assert (select caption from photos where id = '80000000-0000-0000-0000-000000000001') = 'Le lac', 'Léa captions her photo';
+  assert (select caption from photos where id = '80000000-0000-0000-0000-000000000002') = '', 'Léa cannot caption Anne''s photo';
+  assert (select count(*) from photos) = 2, 'Léa removed no photo of Anne';
+  assert (select count(*) from storage.objects where bucket_id = 'photos') = 3, 'Léa removed no file of Anne';
+end $$;
+-- A manager can remove anyone's photo.
+set request.jwt.claim.sub = '10000000-0000-0000-0000-00000000000a';
+delete from storage.objects where name like '80000000-0000-0000-0000-000000000001/%';
+delete from photos where id = '80000000-0000-0000-0000-000000000001';
+do $$ begin
+  assert (select count(*) from photos) = 1, 'Anne removed Léa''s photo';
+  assert (select count(*) from storage.objects where bucket_id = 'photos') = 1, 'and its files';
+end $$;
+-- A stranger sees no photo.
+set request.jwt.claim.sub = '10000000-0000-0000-0000-00000000000f';
+do $$ begin
+  assert (select count(*) from photos) = 0, 'stranger sees no photos';
+  assert (select count(*) from storage.objects where bucket_id = 'photos') = 0, 'stranger sees no photo files';
+end $$;
+reset role;
+
 \echo 'RLS tests passed'

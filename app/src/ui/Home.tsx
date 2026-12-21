@@ -71,6 +71,13 @@ export function Home() {
           </ul>
         </section>
       )}
+      {!h.isManager && h.documents.length > 0 && (
+        <section className="card">
+          <h2>Papiers de la maison</h2>
+          <p className="muted small">Les papiers que les gestionnaires ont partagés avec la famille.</p>
+          <Link to="/papiers">Voir les papiers</Link> <span className="muted small">({h.documents.length})</span>
+        </section>
+      )}
     </div>
   );
 }
