@@ -10,14 +10,8 @@ Sans base de données, le site tourne en **mode démo** : des données d'exemple
 2. **SQL Editor** : coller et exécuter, dans l'ordre, les fichiers de `supabase/migrations/`. Ils créent aussi les espaces de stockage privés (papiers et justificatifs).
 3. Toujours dans le SQL Editor : exécuter `supabase/seed.example.sql`. Il affiche les deux liens d'invitation (gestionnaire et utilisateur).
 4. **Authentication → URL Configuration** : *Site URL* = `https://lebousquet.pstrauss.org`, et dans *Redirect URLs* : `https://lebousquet.pstrauss.org/**`.
-5. Brancher d'abord un service d'envoi (**Authentication → SMTP Settings**, par exemple Brevo ou Resend) : sur l'offre gratuite, Supabase refuse de modifier les e-mails tant que son envoi intégré est utilisé, et cet envoi est limité à quelques e-mails par heure, aux seuls membres de l'équipe Supabase.
-6. **Authentication → Emails → Magic Link** : mettre le code dans l'e-mail, en français. Par exemple, sujet « Votre code pour Le Bousquet », corps :
-   ```html
-   <h2>Le Bousquet</h2>
-   <p>Votre code : <strong style="font-size:24px">{{ .Token }}</strong></p>
-   <p>Ou touchez ce lien : <a href="{{ .ConfirmationURL }}">entrer dans l'app</a></p>
-   ```
-   Faire de même pour **Confirm signup** (première connexion). Le code est indispensable pour l'app installée sur l'écran d'accueil de l'iPhone.
+5. Brancher d'abord un service d'envoi (**Authentication → SMTP Settings**, réglages Resend dans `supabase/emails/LISEZMOI.md`) : sur l'offre gratuite, Supabase refuse de modifier les e-mails tant que son envoi intégré est utilisé, et cet envoi est limité à quelques e-mails par heure, aux seuls membres de l'équipe Supabase.
+6. **Authentication → Emails → Magic Link** et **Confirm signup** : coller `supabase/emails/code.html`, objet « Votre code pour Le Bousquet ». Le code est indispensable pour l'app installée sur l'écran d'accueil de l'iPhone.
 7. **Project Settings → API Keys** (onglet *Legacy*) : noter l'URL du projet et la clé `anon` (publique, faite pour être dans le site).
 
 ## 2. GitHub Pages et l'adresse lebousquet.pstrauss.org
