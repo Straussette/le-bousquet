@@ -1,0 +1,133 @@
+// Dates are ISO day strings ('2026-07-14'). Money is in integer cents.
+export type ISODate = string;
+export type Role = 'gestionnaire' | 'utilisateur';
+
+export interface Member {
+  id: string;
+  display_name: string;
+  role: Role;
+  email: string | null;
+  user_id: string | null;
+  color: string;
+}
+
+export interface Stay {
+  id: string;
+  member_id: string;
+  arrival: ISODate;
+  departure: ISODate; // day of departure: the night before it is the last one
+  people: number;
+  note: string;
+  created_by: string | null;
+  kind?: 'famille' | 'location'; // default 'famille'
+  guest_name?: string; // tenants' name, for a rental
+  rental_key_id?: string | null; // rental: fixed-share key charged for the tenants' presence
+}
+
+export interface SplitKey {
+  id: string;
+  name: string;
+  kind: 'parts' | 'presence';
+  weight_by_people: boolean;
+  archived: boolean;
+  shares: { member_id: string; weight: number }[]; // used by 'parts' keys
+  fallback_key_id?: string | null; // presence keys: fixed-share key used when nobody came
+}
+
+export type SplitMode = 'key' | 'equal' | 'custom';
+
+export interface Expense {
+  id: string;
+  label: string;
+  amount_cents: number;
+  spent_on: ISODate;
+  category: string;
+  paid_by: string;
+  split_mode: SplitMode;
+  key_id: string | null;
+  period_start: ISODate | null; // presence keys: first night counted
+  period_end: ISODate | null; // presence keys: exclusive
+  participants: { member_id: string; weight: number }[]; // 'equal' and 'custom'
+  created_by: string | null;
+  recurring_id: string | null; // bill of a recurring charge
+  recurring_period: ISODate | null; // first day of the period the bill covers
+  is_income?: boolean; // money received (rent): credited to members through the split
+  stay_id?: string | null; // the rental it comes from
+}
+
+export interface Settlement {
+  id: string;
+  from_member: string;
+  to_member: string;
+  amount_cents: number;
+  paid_on: ISODate;
+  created_by: string | null;
+}
+
+export interface HouseDocument {
+  id: string;
+  title: string;
+  category: string;
+  doc_date: ISODate;
+  note: string;
+  visibility: 'gestionnaires' | 'tous';
+  expense_id: string | null;
+  storage_path: string;
+  file_name: string;
+  mime_type: string;
+  size_bytes: number;
+  created_by: string | null;
+}
+
+export type Frequency = 'mensuel' | 'bimestriel' | 'trimestriel' | 'semestriel' | 'annuel';
+
+export interface RecurringCharge {
+  id: string;
+  label: string;
+  category: string;
+  frequency: Frequency;
+  first_period: ISODate; // first day of a month
+  key_id: string;
+  usual_payer: string | null;
+  usual_amount_cents: number | null;
+  active: boolean;
+}
+
+export interface ExpenseFile {
+  id: string;
+  expense_id: string;
+  storage_path: string;
+  file_name: string;
+  mime_type: string;
+  size_bytes: number;
+  created_by: string | null;
+}
+
+export interface Invite {
+  token: string;
+  role: Role;
+  revoked: boolean;
+}
+
+export interface GuideSettings {
+  intro: string;
+  address: string;
+  latitude: number | null;
+  longitude: number | null;
+  access: string;
+  share_token: string | null;
+}
+
+export interface GuideItem {
+  id: string;
+  kind: 'info' | 'reco';
+  category: string;
+  title: string;
+  body: string;
+  url: string;
+  position: number;
+  important?: boolean; // shown highlighted
+}
+
+/** What a guest receives: no share token. */
+export type PublicGuide = Omit<GuideSettings, 'share_token'> & { items: GuideItem[] };
