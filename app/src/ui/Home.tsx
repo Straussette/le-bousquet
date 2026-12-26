@@ -25,7 +25,7 @@ export function Home() {
 
       <Link className="card house-card" to="/maison">
         <strong>La maison</strong>
-        <span className="muted">Infos pratiques, codes, bons plans du coin</span>
+        <span className="muted">Infos pratiques, codes, bons plans du coin, livret des invités</span>
       </Link>
 
       <section className="card">
@@ -59,12 +59,6 @@ export function Home() {
           {mine === 0 ? 'Vous êtes à jour.' : mine > 0 ? `On vous doit ${formatEuros(mine)}` : `Vous devez ${formatEuros(-mine)}`}
         </p>
         <Link to="/comptes">Voir qui doit quoi</Link>
-      </section>
-
-      <section className="card">
-        <h2>Pour les invités</h2>
-        <p className="muted small">Le plan, les infos pratiques et vos bonnes adresses, sur une page à envoyer aux amis.</p>
-        <Link to="/livret">Livret d’accueil</Link>
       </section>
 
       {h.isManager && (

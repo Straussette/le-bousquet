@@ -1,5 +1,7 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type Dispatch, type FormEvent, type ReactNode, type SetStateAction } from 'react';
+import { Link } from 'react-router-dom';
 import { directionLinks, mapEmbedUrl, parseLocation } from '../domain/places';
+import { guideSections, INFO_CATEGORIES, RECO_CATEGORIES, INFO_SECTIONS, sectionIdOf, type GuideSection } from '../domain/guide';
 import type { GuideItem, PublicGuide } from '../domain/types';
 import type { Store } from '../data/store';
 import { linkify, telHref } from '../domain/text';
@@ -7,30 +9,7 @@ import { useHouse } from '../house';
 import { BackTitle, Field } from './bits';
 import { ask, tell } from './dialog';
 
-// Order of the guide; the last one also catches unknown categories.
-export const INFO_CATEGORIES: Record<string, string> = {
-  arrivee: 'Arrivée et clés',
-  piece_de_vie: 'Pièce de vie et cuisine',
-  maison: 'Dans la maison',
-  chambres: 'Chambres',
-  salles_eau: 'Salles de douche',
-  dechets: 'Ordures et tri',
-  exterieur: 'Cave, fournil et jardin',
-  piscine: 'Piscine',
-  depart: 'Avant de partir',
-  contacts: 'Contacts utiles',
-  urgences: 'Urgences',
-  pratique: 'Pratique',
-};
-export const RECO_CATEGORIES: Record<string, string> = {
-  manger: 'Où manger',
-  marche: 'Marchés et courses',
-  balade: 'Balades et points de vue',
-  baignade: 'Baignade et activités',
-  visite: 'À visiter',
-  enfants: 'Avec les enfants',
-  autre: 'Et aussi',
-};
+export { INFO_CATEGORIES, RECO_CATEGORIES };
 
 export function guideUrl(token: string): string {
   return `${window.location.origin}${window.location.pathname}#/livret/${token}`;
@@ -46,86 +25,119 @@ function RichText({ text }: { text: string }) {
   );
 }
 
-function groups(items: GuideItem[], kind: GuideItem['kind'], cats: Record<string, string>) {
-  const list = items.filter((i) => i.kind === kind).sort((a, b) => a.position - b.position || a.title.localeCompare(b.title));
-  const catOf = (i: GuideItem) => (cats[i.category] ? i.category : Object.keys(cats).at(-1)!);
-  return Object.keys(cats).map((c) => ({ c, label: cats[c], items: list.filter((i) => catOf(i) === c) })).filter((g) => g.items.length);
-}
-
-/** What the family view adds: family-only entries, who added what, and editing. */
+/** What the family view adds: family-only entries, who added what, editing and adding in place. */
 export interface FamilyView {
   memberName: (id: string | null) => string;
   onEdit: (item: GuideItem) => void;
+  onAdd: (kind: GuideItem['kind'], category: string) => void;
+  open: string[];
+  setOpen: Dispatch<SetStateAction<string[]>>;
+}
+
+/** A folding section: closed, it shows its title and how many entries it holds. */
+function Fold({ id, title, summary, count, open, onToggle, children }: {
+  id: string; title: string; summary?: string; count?: number; open: boolean;
+  onToggle: (id: string, open: boolean) => void; children: ReactNode;
+}) {
+  return (
+    <details className="card fold" open={open} onToggle={(e) => onToggle(id, e.currentTarget.open)} data-section={id}>
+      <summary>
+        <span className="fold-title">{title}{summary && <span className="muted small block">{summary}</span>}</span>
+        {count !== undefined && count > 0 && <span className="fold-count" aria-label={`${count} entrées`}>{count}</span>}
+      </summary>
+      <div className="fold-body">{children}</div>
+    </details>
+  );
 }
 
 /** The guide as a guest sees it, or, with `family`, the members' page "La maison". */
 export function GuideView({ guide, family }: { guide: PublicGuide; family?: FamilyView }) {
   const point = guide.latitude !== null && guide.longitude !== null ? { lat: guide.latitude, lon: guide.longitude } : null;
   const links = directionLinks(point, guide.address);
-  const infos = groups(guide.items, 'info', INFO_CATEGORIES);
-  const recos = groups(guide.items, 'reco', RECO_CATEGORIES);
+  const hasAccess = !!(point || guide.address || guide.access);
+  const sections = guideSections(guide.items, [...(hasAccess ? ['venir'] : []), ...(family ? INFO_SECTIONS.map((s) => s.id) : [])]);
+  const [ownOpen, setOwnOpen] = useState<string[]>([]);
+  const open = family?.open ?? ownOpen;
+  const setOpen = family?.setOpen ?? setOwnOpen;
+  const toggle = (id: string, isOpen: boolean) =>
+    setOpen((prev) => isOpen ? (prev.includes(id) ? prev : [...prev, id]) : prev.filter((x) => x !== id));
+  const allIds = sections.map((s) => s.id).join(' ');
+
+  // Printing shows everything, folded or not.
+  useEffect(() => {
+    const unfold = () => {
+      // Open the DOM right away: the print layout is computed before React renders again.
+      document.querySelectorAll<HTMLDetailsElement>('details.fold').forEach((d) => { d.open = true; });
+      setOpen(allIds.split(' '));
+    };
+    window.addEventListener('beforeprint', unfold);
+    return () => window.removeEventListener('beforeprint', unfold);
+  }, [allIds, setOpen]);
+
+  const render = (s: GuideSection) => {
+    const isOpen = open.includes(s.id);
+    const summary = s.id === 'dedans' ? s.groups.map((g) => g.label).join(' · ') : undefined;
+    return (
+      <Fold key={s.id} id={s.id} title={s.label} summary={summary} count={s.count} open={isOpen} onToggle={toggle}>
+        {s.id === 'venir' && hasAccess && (
+          <div className="guide-group">
+            {point && isOpen && <iframe className="map" title="Plan d’accès" src={mapEmbedUrl(point)} loading="lazy" />}
+            {guide.address && <p><strong>{guide.address}</strong></p>}
+            {links && (
+              <div className="row-buttons no-print">
+                <a className="button" href={links.google} target="_blank" rel="noreferrer">Google Maps</a>
+                <a className="button secondary" href={links.apple} target="_blank" rel="noreferrer">Plans (iPhone)</a>
+                <a className="button secondary" href={links.waze} target="_blank" rel="noreferrer">Waze</a>
+              </div>
+            )}
+            {point && <p className="hint">GPS : {point.lat.toFixed(5)}, {point.lon.toFixed(5)}</p>}
+            {guide.access && <RichText text={guide.access} />}
+          </div>
+        )}
+        {s.groups.map((g) => (
+          <div key={g.cat} className="guide-group">
+            {(s.groups.length > 1 || g.label !== s.label) && s.kind === 'info' && <h3>{g.label}</h3>}
+            {g.cat === 'depart'
+              ? <ul className="plain checklist">{g.items.map((i) => (
+                  <li key={i.id} className="guide-entry"><label className="check"><input type="checkbox" />
+                    <span><strong className={i.important ? 'important-text' : ''}>{i.title}</strong>{i.body && <RichText text={i.body} />}</span></label>
+                    {family && <EntryFooter item={i} family={family} />}</li>
+                ))}</ul>
+              : g.items.map((i) => <GuideEntry key={i.id} item={i} family={family} />)}
+          </div>
+        ))}
+        {s.count === 0 && !(s.id === 'venir' && hasAccess) && <p className="muted">Rien pour l’instant.</p>}
+        {family && (
+          <button className="secondary small-button add-here no-print" onClick={() => family.onAdd(s.kind, s.kind === 'info' ? INFO_SECTIONS.find((x) => x.id === s.id)!.cats[0] : s.id.slice(5))}>
+            {s.kind === 'info' ? 'Ajouter une info ici' : 'Ajouter un bon plan ici'}
+          </button>
+        )}
+      </Fold>
+    );
+  };
+  const infos = sections.filter((s) => s.kind === 'info');
+  const recos = sections.filter((s) => s.kind === 'reco');
 
   return (
     <div className="guide">
       {family ? (
         <header>
           <h1>La maison</h1>
-          <p className="hint">Les infos pratiques et les bons plans de la famille. Ce qui est marqué « Famille » n’est jamais montré aux invités.</p>
+          <p className="hint">Touchez une rubrique pour l’ouvrir. Ce qui est marqué « Famille » n’est jamais montré aux invités.</p>
         </header>
       ) : (
         <header className="guide-head">
           <img src="maison.svg" alt="" className="logo" />
           <h1>Bienvenue au Bousquet</h1>
           {guide.intro && <RichText text={guide.intro} />}
+          <p className="hint no-print">Touchez une rubrique pour l’ouvrir.</p>
         </header>
       )}
-
-      {(point || guide.address || guide.access) && (
-        <section className="card">
-          <h2>Venir</h2>
-          {point && <iframe className="map" title="Plan d’accès" src={mapEmbedUrl(point)} loading="lazy" />}
-          {guide.address && <p><strong>{guide.address}</strong></p>}
-          {links && (
-            <div className="row-buttons no-print">
-              <a className="button" href={links.google} target="_blank" rel="noreferrer">Google Maps</a>
-              <a className="button secondary" href={links.apple} target="_blank" rel="noreferrer">Plans (iPhone)</a>
-              <a className="button secondary" href={links.waze} target="_blank" rel="noreferrer">Waze</a>
-            </div>
-          )}
-          {point && <p className="hint">GPS : {point.lat.toFixed(5)}, {point.lon.toFixed(5)}</p>}
-          {guide.access && <RichText text={guide.access} />}
-        </section>
-      )}
-
-      {infos.length > 0 && (
-        <section className="card">
-          <h2>Infos pratiques</h2>
-          {infos.map((g) => (
-            <div key={g.c} className="guide-group">
-              <h3>{g.label}</h3>
-              {g.c === 'depart'
-                ? <ul className="plain checklist">{g.items.map((i) => (
-                    <li key={i.id}><label className="check"><input type="checkbox" />
-                      <span><strong className={i.important ? 'important-text' : ''}>{i.title}</strong>{i.body && <RichText text={i.body} />}</span></label>
-                      {family && <EntryFooter item={i} family={family} />}</li>
-                  ))}</ul>
-                : g.items.map((i) => <GuideEntry key={i.id} item={i} family={family} />)}
-            </div>
-          ))}
-        </section>
-      )}
-
-      {recos.length > 0 && (
-        <section className="card">
-          <h2>{family ? 'Bons plans' : 'Nos recommandations'}</h2>
-          {recos.map((g) => (
-            <div key={g.c} className="guide-group">
-              <h3>{g.label}</h3>
-              {g.items.map((i) => <GuideEntry key={i.id} item={i} family={family} />)}
-            </div>
-          ))}
-        </section>
-      )}
+      {infos.length > 0 && <h2 className="fold-heading">Infos pratiques</h2>}
+      {infos.map(render)}
+      {(recos.length > 0 || family) && <h2 className="fold-heading">{family ? 'Bons plans' : 'Nos recommandations'}</h2>}
+      {recos.map(render)}
+      {family && recos.length === 0 && <p className="muted">Pas encore de bon plan : ajoutez le premier !</p>}
       {!family && <p className="hint center no-print">Bon séjour !{!import.meta.env.VITE_EMBEDDED && <> <button className="link" onClick={() => window.print()}>Imprimer ce livret</button></>}</p>}
     </div>
   );
@@ -135,7 +147,7 @@ function GuideEntry({ item, family }: { item: GuideItem; family?: FamilyView }) 
   const tel = item.phone ? telHref(item.phone) : null;
   const way = item.address ? directionLinks(null, item.address) : null;
   return (
-    <div className={`guide-entry ${item.important ? 'important' : ''}`}>
+    <div className={`guide-entry ${item.important ? 'important' : ''}`} id={`entry-${item.id}`}>
       <strong>{item.important && '⚠️ '}{item.title}</strong>
       {item.body && <RichText text={item.body} />}
       {item.address && <p className="small">{item.address}</p>}
@@ -161,32 +173,65 @@ function EntryFooter({ item, family }: { item: GuideItem; family: FamilyView }) 
   );
 }
 
-/** "La maison": the guide for members, with family-only entries; everyone can add and correct. */
+type Editing = { item: GuideItem } | { kind: GuideItem['kind']; category: string };
+
+/**
+ * "La maison": the guide for members, in folding sections, with family-only entries.
+ * Everyone can add and correct; after a change the page comes back where it was, the section open.
+ */
 export function HouseInfo() {
   const h = useHouse();
   const { share_token: _t, ...settings } = h.guide.settings;
-  const [edit, setEdit] = useState<GuideItem | { kind: GuideItem['kind'] } | null>(null);
-  useEffect(() => {
-    if (edit) window.scrollTo(0, 0);
+  const [edit, setEdit] = useState<Editing | null>(null);
+  const [open, setOpen] = useState<string[]>([]);
+  const scroll = useRef(0);
+  const back = useRef(false);
+
+  const start = (e: Editing) => {
+    scroll.current = window.scrollY;
+    setEdit(e);
+    window.scrollTo(0, 0);
+  };
+  const done = (saved?: { kind: GuideItem['kind']; category: string }) => {
+    if (saved) {
+      const id = sectionIdOf(saved.kind, saved.category);
+      setOpen((prev) => (prev.includes(id) ? prev : [...prev, id]));
+    }
+    back.current = true;
+    setEdit(null);
+  };
+  useLayoutEffect(() => {
+    if (!edit && back.current) {
+      back.current = false;
+      window.scrollTo(0, scroll.current);
+    }
   }, [edit]);
 
   if (edit) {
-    const kind = edit.kind;
+    const kind = 'item' in edit ? edit.item.kind : edit.kind;
     const count = h.guide.items.filter((i) => i.kind === kind).length;
     return (
       <div className="page">
-        <BackTitle>{'id' in edit ? 'Modifier' : kind === 'reco' ? 'Nouveau bon plan' : 'Nouvelle info'}</BackTitle>
-        <ItemForm item={'id' in edit ? edit : null} kind={kind} count={count} onDone={() => setEdit(null)} />
+        <BackTitle>{'item' in edit ? 'Modifier' : kind === 'reco' ? 'Nouveau bon plan' : 'Nouvelle info'}</BackTitle>
+        <ItemForm item={'item' in edit ? edit.item : null} kind={kind} category={'item' in edit ? undefined : edit.category} count={count} onDone={done} />
       </div>
     );
   }
   return (
     <div className="page">
-      <GuideView guide={{ ...settings, items: h.guide.items }} family={{ memberName: h.memberName, onEdit: setEdit }} />
+      <GuideView guide={{ ...settings, items: h.guide.items }} family={{
+        memberName: h.memberName, open, setOpen,
+        onEdit: (item) => start({ item }),
+        onAdd: (kind, category) => start({ kind, category }),
+      }} />
       <div className="actions">
-        <button className="big" onClick={() => setEdit({ kind: 'reco' })}>Ajouter un bon plan</button>
-        <button className="big secondary" onClick={() => setEdit({ kind: 'info' })}>Ajouter une info pratique</button>
+        <button className="big" onClick={() => start({ kind: 'reco', category: 'manger' })}>Ajouter un bon plan</button>
+        <button className="big secondary" onClick={() => start({ kind: 'info', category: 'piece_de_vie' })}>Ajouter une info pratique</button>
       </div>
+      <Link className="card house-card" to="/livret">
+        <strong>Pour les invités</strong>
+        <span className="muted">Le livret d’accueil : ces infos sur une page à envoyer aux locataires et aux amis, sans ce qui est « Famille ».</span>
+      </Link>
     </div>
   );
 }
@@ -210,7 +255,6 @@ export function GuideEditor() {
   const h = useHouse();
   const { settings, items } = h.guide;
   const [preview, setPreview] = useState(false);
-  const [edit, setEdit] = useState<GuideItem | { kind: GuideItem['kind'] } | null>(null);
 
   if (preview) {
     const { share_token: _t, ...rest } = settings;
@@ -225,35 +269,17 @@ export function GuideEditor() {
   return (
     <div className="page">
       <BackTitle>Livret d’accueil</BackTitle>
-      <p className="hint">Pour les invités sans compte : le plan, les infos pratiques et vos recommandations, sur une page à part. Tout le monde dans la famille peut le compléter.</p>
+      <p className="hint">Pour les invités sans compte : le plan, les infos pratiques et vos recommandations, sur une page à part.</p>
       <button className="secondary" onClick={() => setPreview(true)}>Voir comme un invité</button>
 
       <ShareCard />
       <SettingsCard />
 
-      {(['info', 'reco'] as const).map((kind) => {
-        const cats = kind === 'info' ? INFO_CATEGORIES : RECO_CATEGORIES;
-        const list = items.filter((i) => i.kind === kind).sort((a, b) => a.position - b.position);
-        return (
-          <section key={kind} className="card">
-            <h2>{kind === 'info' ? 'Infos pratiques' : 'Recommandations'}</h2>
-            {kind === 'info' && <p className="hint">Pièce par pièce, consignes de départ, contacts utiles… Les numéros de téléphone deviennent cliquables. Codes d’alarme, de boîte à clés ou du Wi-Fi : cochez « Famille seulement », ils n’apparaîtront jamais dans le lien des invités.</p>}
-            <ul className="plain rows">
-              {list.map((i) => (
-                <li key={i.id}>
-                  <button className="row-link spread" onClick={() => setEdit(i)}>
-                    <span>{i.title}<span className="muted small block">{cats[i.category] ?? cats[Object.keys(cats).at(-1)!]}{i.family_only && ' · famille seulement'}</span></span>
-                    <span className="muted">Modifier</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-            {edit && edit.kind === kind
-              ? <ItemForm item={'id' in edit ? edit : null} kind={kind} count={list.length} onDone={() => setEdit(null)} />
-              : <button className="secondary" onClick={() => setEdit({ kind })}>{kind === 'info' ? 'Ajouter une info' : 'Ajouter une recommandation'}</button>}
-          </section>
-        );
-      })}
+      <section className="card">
+        <h2>Infos pratiques et recommandations</h2>
+        <p className="muted">Elles se rédigent dans « La maison », pour toute la famille. Les invités voient tout, sauf ce qui est marqué « Famille seulement ».</p>
+        <Link className="button secondary" to="/maison">Ouvrir La maison</Link>
+      </section>
     </div>
   );
 }
@@ -340,11 +366,14 @@ function SettingsCard() {
   );
 }
 
-export function ItemForm({ item, kind, count, onDone }: { item: GuideItem | null; kind: GuideItem['kind']; count: number; onDone: () => void }) {
+export function ItemForm({ item, kind, category: preset, count, onDone }: {
+  item: GuideItem | null; kind: GuideItem['kind']; category?: string; count: number;
+  onDone: (saved?: { kind: GuideItem['kind']; category: string }) => void;
+}) {
   const h = useHouse();
   const cats = kind === 'info' ? INFO_CATEGORIES : RECO_CATEGORIES;
   const [title, setTitle] = useState(item?.title ?? '');
-  const [category, setCategory] = useState(item?.category ?? Object.keys(cats)[0]);
+  const [category, setCategory] = useState(item?.category ?? (preset && cats[preset] ? preset : Object.keys(cats)[0]));
   const [body, setBody] = useState(item?.body ?? '');
   const [url, setUrl] = useState(item?.url ?? '');
   const [important, setImportant] = useState(item?.important ?? false);
@@ -361,7 +390,7 @@ export function ItemForm({ item, kind, count, onDone }: { item: GuideItem | null
       id: item?.id, kind, category, title: title.trim(), body: body.trim(), url: url.trim(), position: item?.position ?? count + 1, important,
       family_only: familyOnly, phone: withContact ? phone.trim() : '', address: withContact ? address.trim() : '',
     }));
-    if (ok) onDone();
+    if (ok) onDone({ kind, category });
   };
   const remove = async () => {
     if (item && await ask(`Supprimer « ${item.title} » ?`) && await h.act(() => h.store.deleteGuideItem(item.id))) onDone();
@@ -391,7 +420,7 @@ export function ItemForm({ item, kind, count, onDone }: { item: GuideItem | null
       {kind === 'info' && category === 'depart' && <p className="hint">« Avant de partir » s’affiche en liste à cocher : une consigne par entrée.</p>}
       <div className="row-buttons">
         <button type="submit" disabled={!title.trim() || urlBad}>Enregistrer</button>
-        <button type="button" className="secondary" onClick={onDone}>Annuler</button>
+        <button type="button" className="secondary" onClick={() => onDone()}>Annuler</button>
         {item && <button type="button" className="danger" onClick={remove}>Supprimer</button>}
       </div>
     </form>
