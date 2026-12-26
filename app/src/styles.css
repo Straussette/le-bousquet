@@ -219,3 +219,18 @@ textarea { font: inherit; padding: 12px; border-radius: 10px; border: 1px solid 
 .entry-footer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 4px 0 0; }
 .entry-footer .link { margin-left: auto; }
 .tag { display: inline-block; padding: 1px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--text); font-weight: 600; }
+
+/* Folding sections of the guide and of "La maison". */
+.fold { padding: 0; }
+.fold > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 12px; padding: 16px; min-height: 56px; font-size: 1.15rem; font-weight: 600; }
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary::after { content: ''; flex: none; width: 10px; height: 10px; margin-left: 4px; border-right: 2.5px solid var(--accent); border-bottom: 2.5px solid var(--accent); transform: rotate(45deg); transition: transform .15s; }
+.fold[open] > summary::after { transform: rotate(-135deg); }
+.fold-title { flex: 1; min-width: 0; }
+.fold-title .block { font-weight: 400; margin-top: 2px; }
+.fold-count { flex: none; min-width: 28px; padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--text); font-size: .95rem; font-weight: 600; text-align: center; }
+.fold-body { padding: 0 16px 16px; border-top: 1px solid var(--line); }
+.fold-body > .guide-group:first-child { margin-top: 12px; }
+.fold-heading { margin: 10px 0 -4px; font-size: 1.3rem; }
+.add-here { margin-top: 12px; }
+@media print { .fold > summary::after { display: none; } }

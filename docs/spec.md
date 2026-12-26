@@ -117,13 +117,15 @@ Une page pour les amis invités, qui n'ont pas de compte : le plan, les infos pr
 - **Tous les membres** rédigent le livret ; seuls les gestionnaires gèrent le lien.
 - Une entrée peut être **« Famille seulement »** (code du Wi-Fi, de la boîte à clés, astuces internes) : la base ne la donne jamais par le lien des invités (`public_guide` l'écarte), ni le nom de qui l'a ajoutée.
 - Les recommandations, et les entrées « Contacts utiles » et « Urgences », peuvent porter un **téléphone** (bouton « Appeler ») et une **adresse** (bouton « Itinéraire »).
+- Le livret se présente en **rubriques repliables**, fermées à l'ouverture, avec le nombre d'entrées : Venir et arriver (plan, accès, arrivée et clés), Dans la maison (pièce par pièce), Avant de partir (ordures et tri, liste à cocher), Contacts et urgences, puis une rubrique par sorte de recommandation. À l'impression, tout s'ouvre.
 - Aperçu « comme un invité » dans l'app, sans les entrées « Famille seulement », et version imprimable.
 
 ## La maison (pour la famille)
 
-- Une grande carte « La maison » en haut de l'accueil ouvre les infos pratiques et les **bons plans** (les recommandations du livret) en lecture simple, pour tous les membres, y compris les entrées « Famille seulement », signalées par une pastille « Famille ».
-- Chaque entrée indique qui l'a ajoutée et propose « Modifier ». « Ajouter un bon plan » et « Ajouter une info pratique » sont en bas de la page : tout membre peut le faire.
-- La gestion du lien des invités et l'aperçu restent dans « Livret d'accueil » (carte « Pour les invités »).
+- Une grande carte « La maison » en haut de l'accueil ouvre les infos pratiques et les **bons plans** (les recommandations du livret), pour tous les membres, y compris les entrées « Famille seulement », signalées par une pastille « Famille ».
+- Mêmes rubriques repliables que le livret ; les quatre rubriques d'infos pratiques s'affichent même vides, pour pouvoir les remplir.
+- C'est le **seul endroit où l'on rédige** le contenu du livret. Chaque entrée indique qui l'a ajoutée et propose « Modifier ». Chaque rubrique a son bouton « Ajouter … ici » (rubrique déjà choisie) ; « Ajouter un bon plan » et « Ajouter une info pratique » sont aussi en bas de la page. Après un ajout ou une modification, la page revient où l'on était, la rubrique ouverte.
+- En bas de la page, une carte « Pour les invités » mène au « Livret d'accueil » : mot d'accueil, adresse et accès, lien des invités, aperçu. Il n'y a plus de carte séparée sur l'accueil.
 
 ## Souvenirs (album photo partagé)
 
