@@ -1,6 +1,7 @@
 import { addDays, monthOf, todayISO } from '../domain/dates';
 import { addMonths } from '../domain/recurring';
-import type { ExpenseFile, GuideItem, GuideSettings, HouseDocument, Photo, PublicGuide, RecurringCharge, Role } from '../domain/types';
+import type { ExpenseFile, GuideItem, GuideSettings, HikeMap, HouseDocument, Photo, PublicGuide, RecurringCharge, Role } from '../domain/types';
+import { demoHikes } from './demo-hikes';
 import type { DocumentMeta, HouseData, New, NewPhoto, PhotoSize, Store } from './store';
 import { documentPath, newId, photoPath } from './store';
 
@@ -270,6 +271,13 @@ export class DemoStore implements Store {
     // Like the database: family-only entries and who added what never reach guests.
     const items = this.data.guide.items.filter((i) => !i.family_only).map(({ created_by: _by, family_only: _f, ...i }) => i);
     return structuredClone({ ...rest, items });
+  }
+  async hikes(): Promise<HikeMap> {
+    return demoHikes();
+  }
+  async publicHikes(token: string): Promise<HikeMap | null> {
+    const { share_token } = this.data.guide.settings;
+    return share_token && share_token === token ? demoHikes() : null;
   }
   private blobUrl(path: string, title: string) {
     const blob = demoFiles.get(path)

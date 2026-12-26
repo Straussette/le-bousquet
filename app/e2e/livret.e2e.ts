@@ -2,7 +2,7 @@ import { expect, openAs, switchTo, test } from './fixtures';
 
 test('the guest guide: edit, share, cut the link', async ({ page, context }) => {
   await openAs(page, 'lea');
-  await page.locator('a.house-card', { hasText: 'La maison' }).click();
+  await page.locator('a.house-card', { hasText: 'Infos pratiques' }).click();
   await page.getByRole('link', { name: /Pour les invités/ }).click();
   await expect(page.getByText('Lien pour les invités')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Couper le lien' })).toHaveCount(0);

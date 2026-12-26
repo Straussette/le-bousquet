@@ -272,6 +272,29 @@ end $$;
 set request.jwt.claim.sub = '10000000-0000-0000-0000-00000000000a';
 update guide_settings set share_token = '60000000-0000-0000-0000-000000000001';
 
+-- Hikes: loaded outside the app, read by members, written by nobody (managers included).
+reset role;
+insert into hikes (name, distance_m, climb_m, duration_min, path_percent, track) values ('Le petit tour', 3000, 50, 60, 80, '[[46,2,300],[46.01,2,310]]');
+insert into hike_paths (line) values ('[[46,2],[46.01,2]]');
+set role authenticated;
+do $$ begin
+  assert (select count(*) from hikes) = 1 and (select count(*) from hike_paths) = 1, 'members see the hikes';
+  begin
+    update hikes set name = 'X';
+    assert false, 'nobody changes a hike from the app';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    insert into hike_paths (line) values ('[[1,1],[2,2]]');
+    assert false, 'nobody adds a path from the app';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+set request.jwt.claim.sub = '10000000-0000-0000-0000-00000000000f';
+do $$ begin
+  assert (select count(*) from hikes) = 0 and (select count(*) from hike_paths) = 0, 'stranger sees no hikes';
+end $$;
+
 set role anon;
 set request.jwt.claim.sub = '';
 do $$ begin
@@ -298,6 +321,9 @@ do $$ begin
   assert (public_guide('60000000-0000-0000-0000-000000000001')::text like '%created_by%') = false, 'who added a tip is not shown to guests';
   assert (public_guide('60000000-0000-0000-0000-000000000001') -> 'items' -> 0 ->> 'important') = 'false', 'with the important flag';
   assert (public_guide('60000000-0000-0000-0000-000000000001')::jsonb ? 'share_token') = false, 'token not leaked';
+  assert public_hikes('60000000-0000-0000-0000-000000000002') is null, 'wrong token gives no hikes';
+  assert (public_hikes('60000000-0000-0000-0000-000000000001') -> 'hikes' -> 0 ->> 'name') = 'Le petit tour', 'the guide link gives the hikes';
+  assert json_array_length(public_hikes('60000000-0000-0000-0000-000000000001') -> 'paths') = 1, 'and the paths';
 end $$;
 set role authenticated;
 set request.jwt.claim.sub = '10000000-0000-0000-0000-00000000000a';
@@ -306,6 +332,7 @@ set role anon;
 set request.jwt.claim.sub = '';
 do $$ begin
   assert public_guide('60000000-0000-0000-0000-000000000001') is null, 'turned-off link gives nothing';
+  assert public_hikes('60000000-0000-0000-0000-000000000001') is null, 'nor the hikes';
 end $$;
 reset role;
 

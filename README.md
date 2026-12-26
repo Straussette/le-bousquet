@@ -11,6 +11,7 @@ L'app de la maison de famille du Bousquet (Corrèze) : qui vient quand, qui a pa
 - **Papiers** : l'espace des gestionnaires pour la taxe foncière, l'assurance, les factures et les contrats, avec partage possible papier par papier.
 - **Livret d'accueil** pour les invités sans compte : plan, itinéraire, infos pratiques, bonnes adresses, sur un lien secret.
 - **La maison** : infos pratiques et bons plans du coin pour la famille, avec les infos « famille seulement » (codes, Wi-Fi) jamais montrées aux invités.
+- **Balades** : la carte des boucles à pied depuis la maison, avec sa propre position, pour la famille et les invités du livret.
 - **Souvenirs** : l'album photo de la famille, classé par venue.
 - Deux rôles : **gestionnaires** (les copropriétaires) et **utilisateurs** (la génération suivante), chacun avec son lien d'invitation.
 

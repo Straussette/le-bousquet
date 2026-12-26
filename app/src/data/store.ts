@@ -1,4 +1,4 @@
-import type { Expense, ExpenseFile, GuideItem, GuideSettings, HouseDocument, Invite, Photo, PublicGuide, Member, RecurringCharge, Role, Settlement, SplitKey, Stay } from '../domain/types';
+import type { Expense, ExpenseFile, GuideItem, GuideSettings, HikeMap, HouseDocument, Invite, Photo, PublicGuide, Member, RecurringCharge, Role, Settlement, SplitKey, Stay } from '../domain/types';
 
 export interface HouseData {
   members: Member[];
@@ -43,6 +43,10 @@ export interface Store {
   setGuideLink(on: boolean): Promise<void>;
   /** For guests, without an account. Null if the link is wrong or turned off. */
   publicGuide(token: string): Promise<PublicGuide | null>;
+  /** Loaded only by the hikes page: the tracks are heavy. */
+  hikes(): Promise<HikeMap>;
+  /** For guests, with the guide's link. Null if the link is wrong or turned off. */
+  publicHikes(token: string): Promise<HikeMap | null>;
   /** Uploads the file then records the document. */
   addDocument(meta: DocumentMeta, file: File): Promise<void>;
   updateDocument(id: string, meta: DocumentMeta): Promise<void>;

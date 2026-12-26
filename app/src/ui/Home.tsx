@@ -28,6 +28,11 @@ export function Home() {
         <span className="muted">Infos pratiques, codes, bons plans du coin, livret des invités</span>
       </Link>
 
+      <Link className="card house-card" to="/balades">
+        <strong>Balades</strong>
+        <span className="muted">La carte des boucles à pied au départ du Bousquet</span>
+      </Link>
+
       <section className="card">
         <h2>Au Bousquet en ce moment</h2>
         {here.length === 0 ? <p className="muted">Personne en ce moment.</p> : (
