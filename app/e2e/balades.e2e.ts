@@ -24,6 +24,7 @@ test('hikes: list, one hike, its file, all paths', async ({ page }) => {
   await expect(page.locator('path.hike-line')).toHaveCount(1);
   await expect(page.getByText('5,8 km')).toBeVisible();
   await expect(page.getByText('1 h 45')).toBeVisible();
+  await expect(page.locator('.hike-facts')).toContainText('En trail35 min');
   const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Télécharger le tracé' }).click()]);
   expect(file.suggestedFilename()).toBe('le-tour-du-lac-exemple.gpx');
   expect(await readFile(await file.path(), 'utf8')).toContain('<trkpt ');
@@ -117,4 +118,25 @@ test('photos on a hike, for the family only', async ({ page }) => {
   await page.getByRole('button', { name: /Le tour du lac/ }).click();
   await expect(page.getByRole('button', { name: 'Télécharger le tracé' })).toBeVisible();
   await expect(page.getByText('Photos de la balade')).toHaveCount(0);
+});
+
+test('the profile of a hike, and the map in climbs and descents', async ({ page }) => {
+  await openAs(page, 'lea', '/#/balades');
+  await page.getByRole('button', { name: /Le tour du lac/ }).click();
+  await expect(page.getByLabel('Couleurs du dénivelé')).toBeVisible();
+  await page.getByRole('button', { name: 'Dénivelé' }).click();
+  await expect(page.locator('path.hike-line')).toHaveCount(0);
+  expect(await page.locator('path.slope-line').count()).toBeGreaterThan(1);
+  await expect(page.locator('.hike-arrow')).toHaveCount(8);
+  await expect(page.locator('path.spot-dot')).toHaveCount(0);
+
+  // Touching the middle of the drawing: the text and the mark on the map follow.
+  const slider = page.getByLabel('Se déplacer le long de la balade');
+  const box = (await slider.boundingBox())!;
+  await slider.click({ position: { x: box.width / 2, y: box.height / 2 } });
+  await expect(page.getByText(/À 2,9 km du départ : \d+ m d’altitude/)).toBeVisible();
+  await expect(page.locator('path.spot-dot')).toBeInViewport();
+  await page.getByRole('button', { name: 'Carte simple' }).click();
+  await expect(page.locator('path.hike-line')).toHaveCount(1);
+  await expectNoOverflow(page);
 });

@@ -274,7 +274,7 @@ update guide_settings set share_token = '60000000-0000-0000-0000-000000000001';
 
 -- Hikes: loaded outside the app, read by members, written by nobody (managers included).
 reset role;
-insert into hikes (name, distance_m, climb_m, duration_min, path_percent, track) values ('Le petit tour', 3000, 50, 60, 80, '[[46,2,300],[46.01,2,310]]');
+insert into hikes (name, distance_m, climb_m, duration_min, trail_min, path_percent, track) values ('Le petit tour', 3000, 50, 60, 25, 80, '[[46,2,300],[46.01,2,310]]');
 insert into hike_paths (line) values ('[[46,2],[46.01,2]]');
 set role authenticated;
 do $$ begin
@@ -323,6 +323,7 @@ do $$ begin
   assert (public_guide('60000000-0000-0000-0000-000000000001')::jsonb ? 'share_token') = false, 'token not leaked';
   assert public_hikes('60000000-0000-0000-0000-000000000002') is null, 'wrong token gives no hikes';
   assert (public_hikes('60000000-0000-0000-0000-000000000001') -> 'hikes' -> 0 ->> 'name') = 'Le petit tour', 'the guide link gives the hikes';
+  assert (public_hikes('60000000-0000-0000-0000-000000000001') -> 'hikes' -> 0 ->> 'trail_min') = '25', 'with the trail time';
   assert json_array_length(public_hikes('60000000-0000-0000-0000-000000000001') -> 'paths') = 1, 'and the paths';
 end $$;
 set role authenticated;

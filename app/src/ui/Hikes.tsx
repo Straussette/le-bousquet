@@ -1,9 +1,11 @@
 import { useNavigate, useParams } from 'react-router-dom';
-import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Store } from '../data/store';
-import { formatDistance, formatDuration, freeWalk, gpxFileName, toGpx, whereAmI } from '../domain/hikes';
-import type { Hike, HikeMap } from '../domain/types';
+import { formatDistance, formatDuration, freeWalk, gpxFileName, toGpx, trailMinutes, whereAmI } from '../domain/hikes';
+import { pointAt, profileOf } from '../domain/profile';
+import type { Hike, HikeMap, LatLon } from '../domain/types';
 import { useHouse } from '../house';
+import { HikeProfile } from './HikeProfile';
 import { HikePhotos } from './Souvenirs';
 
 const HikesMap = lazy(() => import('./HikesMap'));
@@ -82,10 +84,18 @@ interface Choice { selected: string | null; onSelect: (id: string | null) => voi
 
 function HikesView({ data, selected, onSelect, photos }: { data: HikeMap; photos?: (hikeId: string) => ReactNode } & Choice) {
   const [showPaths, setShowPaths] = useState(false);
+  const [relief, setRelief] = useState(false);
+  const [spot, setSpot] = useState<{ hike: string; at: number } | null>(null);
   const me = usePosition();
   const top = useRef<HTMLDivElement>(null);
   const hike = data.hikes.find((h) => h.id === selected);
   const free = selected === FREE;
+  const spotAt = hike && spot?.hike === hike.id ? spot.at : null;
+  const spotOnMap = useMemo((): LatLon | null => {
+    if (!hike || spotAt === null) return null;
+    const p = pointAt(profileOf(hike), spotAt);
+    return [p.lat, p.lon];
+  }, [hike, spotAt]);
 
   const choose = (id: string | null) => {
     onSelect(id);
@@ -98,9 +108,19 @@ function HikesView({ data, selected, onSelect, photos }: { data: HikeMap; photos
     <>
       <div ref={top} className="hike-map-box">
         <Suspense fallback={<div className="hike-map" />}>
-          <HikesMap data={data} selected={hike?.id ?? null} onSelect={choose} showPaths={showPaths || free} position={me.position} follow={me.follow} />
+          <HikesMap data={data} selected={hike?.id ?? null} onSelect={choose} showPaths={showPaths || free} relief={relief && Boolean(hike)} spot={spotOnMap} position={me.position} follow={me.follow} />
         </Suspense>
       </div>
+
+      {hike && (
+        <>
+          <div className="map-mode" role="group" aria-label="Couleurs de la carte">
+            <button aria-pressed={!relief} onClick={() => setRelief(false)}>Carte simple</button>
+            <button aria-pressed={relief} onClick={() => setRelief(true)}>Dénivelé</button>
+          </div>
+          <HikeProfile hike={hike} spot={spotAt} onSpot={(at) => setSpot({ hike: hike.id, at })} />
+        </>
+      )}
 
       <div className="row-buttons">
         <button onClick={me.locate} disabled={me.state === 'searching'}>{me.state === 'searching' ? 'Recherche…' : 'Où suis-je ?'}</button>
@@ -125,9 +145,11 @@ function HikesView({ data, selected, onSelect, photos }: { data: HikeMap; photos
           <dl className="hike-facts">
             <div><dt>Distance</dt><dd>{formatDistance(hike.distance_m)}</dd></div>
             <div><dt>À pied</dt><dd>{formatDuration(hike.duration_min)}</dd></div>
+            <div><dt>En trail</dt><dd>{formatDuration(trailMinutes(hike))}</dd></div>
             <div><dt>Montée</dt><dd>{hike.climb_m} m</dd></div>
             <div><dt>Chemins</dt><dd>{hike.path_percent} %</dd></div>
           </dl>
+          <p className="hint">En trail : temps estimé pour un coureur entraîné, sans les pauses.</p>
           {hike.warning && <p className="hike-warning"><strong>⚠️ Attention.</strong> {hike.warning}</p>}
           {hike.description && <p>{hike.description}</p>}
           <div className="actions">
@@ -156,7 +178,7 @@ function HikesView({ data, selected, onSelect, photos }: { data: HikeMap; photos
             <li key={h.id}>
               <button className="card hike-card" onClick={() => choose(h.id)}>
                 <strong><Swatch color={hikeColor(i)} />{h.name}</strong>
-                <span>{formatDistance(h.distance_m)} · {formatDuration(h.duration_min)} · montée {h.climb_m} m</span>
+                <span>{formatDistance(h.distance_m)} · {formatDuration(h.duration_min)} à pied, {formatDuration(trailMinutes(h))} en trail · montée {h.climb_m} m</span>
                 {h.warning && <span className="small">⚠️ À lire avant de partir</span>}
               </button>
             </li>

@@ -35,6 +35,14 @@ export function formatDuration(min: number): string {
   return m ? `${h} h ${String(m).padStart(2, '0')}` : `${h} h`;
 }
 
+/**
+ * Time for a trained trail runner, breaks excluded: the one given with the hike, otherwise
+ * 5 minutes per km, 100 m of climb counting as one more km, to the nearest 5 minutes.
+ */
+export function trailMinutes(hike: Pick<Hike, 'distance_m' | 'climb_m' | 'trail_min'>): number {
+  return hike.trail_min ?? Math.max(5, Math.round(hike.distance_m / 1000 + hike.climb_m / 100) * 5);
+}
+
 /** Where the walker stands, in plain words. GPS is off by its accuracy, so that much is forgiven. */
 export function whereAmI(point: LatLon, accuracy: number, hike: Hike): string {
   const d = distanceToLine(point, hike.track);

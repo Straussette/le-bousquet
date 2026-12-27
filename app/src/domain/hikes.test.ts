@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { distanceToLine, freeWalk, formatDistance, formatDuration, gpxFileName, toGpx, whereAmI } from './hikes';
+import { distanceToLine, freeWalk, formatDistance, formatDuration, gpxFileName, toGpx, trailMinutes, whereAmI } from './hikes';
 import type { Hike } from './types';
 
 const hike: Hike = {
@@ -32,6 +32,13 @@ it('guides a free walk: nearest known path, and the way home', () => {
   const data = { hikes: [hike], paths: [[[46.01, 2], [46.01, 2.02]] as [number, number][]] };
   expect(freeWalk([46.0101, 2], 5, data)).toBe('Vous êtes sur un chemin connu. Le Bousquet est à 1,1 km à vol d’oiseau.');
   expect(freeWalk([46.012, 2], 5, data)).toBe('Le chemin connu le plus proche est à 220 m. Le Bousquet est à 1,3 km à vol d’oiseau.');
+});
+
+it('estimates the time at a trail runner’s pace', () => {
+  expect(trailMinutes({ distance_m: 5800, climb_m: 120 })).toBe(35);
+  expect(trailMinutes({ distance_m: 20000, climb_m: 800 })).toBe(140);
+  expect(trailMinutes({ distance_m: 300, climb_m: 0 })).toBe(5);
+  expect(trailMinutes({ distance_m: 5800, climb_m: 120, trail_min: 50 })).toBe(50);
 });
 
 it('formats distances and durations', () => {
