@@ -15,7 +15,7 @@ function loop(angle: number, size: number): Hike['track'] {
 
 export function demoHikes(): HikeMap {
   const h = (n: number, name: string, description: string, distance_m: number, climb_m: number, duration_min: number, path_percent: number, track: Hike['track']): Hike =>
-    ({ id: `demo-${n}`, position: n, name, description, distance_m, climb_m, duration_min, path_percent, track });
+    ({ id: `demo-${n}`, position: n, name, description, warning: n === 3 ? 'Exemple : la descente est raide.' : '', distance_m, climb_m, duration_min, path_percent, track });
   const hikes = [
     h(1, 'Le petit tour (exemple)', 'Exemple : une boucle facile, pour les enfants.', 2900, 60, 60, 80, loop(0.5, 0.004)),
     h(2, 'Le tour du lac (exemple)', 'Exemple : la rive, puis le retour par les bois.', 5800, 120, 105, 70, loop(2.6, 0.008)),

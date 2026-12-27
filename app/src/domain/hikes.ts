@@ -43,12 +43,13 @@ export function whereAmI(point: LatLon, accuracy: number, hike: Hike): string {
 
 const xml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-export function toGpx(h: Pick<Hike, 'name' | 'description' | 'track'>): string {
+export function toGpx(h: Pick<Hike, 'name' | 'description' | 'warning' | 'track'>): string {
   const points = h.track.map(([lat, lon, ele]) => `<trkpt lat="${lat}" lon="${lon}"><ele>${ele}</ele></trkpt>`);
+  const desc = [h.description, h.warning && `Attention : ${h.warning}`].filter(Boolean).join(' ');
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<gpx version="1.1" creator="Le Bousquet" xmlns="http://www.topografix.com/GPX/1/1">',
-    `<metadata><name>${xml(h.name)}</name><desc>${xml(h.description)}</desc></metadata>`,
+    `<metadata><name>${xml(h.name)}</name><desc>${xml(desc)}</desc></metadata>`,
     `<trk><name>${xml(h.name)}</name><trkseg>`, ...points, '</trkseg></trk></gpx>', '',
   ].join('\n');
 }

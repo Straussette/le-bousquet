@@ -15,6 +15,11 @@ test('hikes: list, one hike, its file, all paths', async ({ page }) => {
   await expect(page.locator('path.family-paths')).toHaveCount(1);
   await expectNoOverflow(page);
 
+  // A dangerous hike says so in the list, and in full once opened.
+  await page.getByRole('button', { name: /La grande boucle.*À lire avant de partir/ }).click();
+  await expect(page.getByText('Exemple : la descente est raide.')).toBeVisible();
+  await page.getByRole('button', { name: 'Voir toutes les balades' }).click();
+
   await page.getByRole('button', { name: /Le tour du lac/ }).click();
   await expect(page.locator('path.hike-line')).toHaveCount(1);
   await expect(page.getByText('5,8 km')).toBeVisible();

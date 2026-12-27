@@ -155,6 +155,7 @@ export interface Hike {
   id: string;
   name: string;
   description: string;
+  warning: string; // a danger to read before leaving; '' if none
   distance_m: number;
   climb_m: number;
   duration_min: number;

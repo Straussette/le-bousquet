@@ -6,6 +6,7 @@ create table hikes (
   id uuid primary key default gen_random_uuid(),
   name text not null check (length(trim(name)) > 0),
   description text not null default '',
+  warning text not null default '', -- a danger to read before leaving, shown highlighted
   distance_m int not null check (distance_m > 0),
   climb_m int not null check (climb_m >= 0),
   duration_min int not null check (duration_min > 0),
@@ -31,7 +32,7 @@ create function public_hikes(token uuid) returns json
 language sql stable security definer set search_path = public as $$
   select json_build_object(
     'hikes', coalesce((select json_agg(json_build_object(
-        'id', h.id, 'name', h.name, 'description', h.description, 'distance_m', h.distance_m, 'climb_m', h.climb_m,
+        'id', h.id, 'name', h.name, 'description', h.description, 'warning', h.warning, 'distance_m', h.distance_m, 'climb_m', h.climb_m,
         'duration_min', h.duration_min, 'path_percent', h.path_percent, 'track', h.track, 'position', h.position)
         order by h.position, h.name) from hikes h), '[]'::json),
     'paths', coalesce((select json_agg(p.line) from hike_paths p), '[]'::json))

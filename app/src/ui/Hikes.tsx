@@ -120,6 +120,7 @@ export function HikesView({ data }: { data: HikeMap }) {
             <div><dt>Montée</dt><dd>{hike.climb_m} m</dd></div>
             <div><dt>Chemins</dt><dd>{hike.path_percent} %</dd></div>
           </dl>
+          {hike.warning && <p className="hike-warning"><strong>⚠️ Attention.</strong> {hike.warning}</p>}
           {hike.description && <p>{hike.description}</p>}
           <div className="actions">
             <button className="big" onClick={() => download(hike)}>Télécharger le tracé</button>
@@ -134,6 +135,7 @@ export function HikesView({ data }: { data: HikeMap }) {
               <button className="card hike-card" onClick={() => choose(h.id)}>
                 <strong><Swatch color={hikeColor(i)} />{h.name}</strong>
                 <span>{formatDistance(h.distance_m)} · {formatDuration(h.duration_min)} · montée {h.climb_m} m</span>
+                {h.warning && <span className="small">⚠️ À lire avant de partir</span>}
               </button>
             </li>
           ))}

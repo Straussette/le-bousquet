@@ -3,7 +3,7 @@ import { distanceToLine, formatDistance, formatDuration, gpxFileName, toGpx, whe
 import type { Hike } from './types';
 
 const hike: Hike = {
-  id: 'h', name: 'Le tour du bois', description: 'Bois & prés <faciles>', distance_m: 3000, climb_m: 50, duration_min: 60,
+  id: 'h', name: 'Le tour du bois', description: 'Bois & prés <faciles>', warning: '', distance_m: 3000, climb_m: 50, duration_min: 60,
   path_percent: 80, position: 1, track: [[46, 2, 300], [46, 2.02, 310]],
 };
 
