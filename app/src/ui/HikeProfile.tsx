@@ -1,10 +1,10 @@
 import { useMemo } from 'react';
 import { formatDistance } from '../domain/hikes';
-import { pointAt, profileOf, SLOPE_NAMES, stretches, type Slope } from '../domain/profile';
+import { describeSlope, pointAt, profileOf, SLOPE_NAMES, stretches, type Slope } from '../domain/profile';
 import type { Hike } from '../domain/types';
 
 /** Cold going down, warm going up, grey on the flat: told apart by colour-blind eyes too. */
-export const SLOPE_COLORS: Record<Slope, string> = { [-2]: '#1c5cab', [-1]: '#5598e7', 0: '#7d7b74', 1: '#ec835a', 2: '#b02a2a' };
+export const SLOPE_COLORS: Record<Slope, string> = { [-3]: '#12365f', [-2]: '#1c5cab', [-1]: '#5598e7', 0: '#7d7b74', 1: '#ec835a', 2: '#c93636', 3: '#6b1010' };
 
 const W = 340;
 const H = 160;
@@ -18,7 +18,7 @@ const MIN_RANGE_M = 150;
 function SlopeLegend() {
   return (
     <ul className="plain slope-legend" aria-label="Couleurs du dénivelé">
-      {([2, 1, 0, -1, -2] as Slope[]).map((s) => <li key={s}><span style={{ background: SLOPE_COLORS[s] }} aria-hidden />{SLOPE_NAMES[s]}</li>)}
+      {([1, -1, 2, -2, 3, -3, 0] as Slope[]).map((s) => <li key={s}><span style={{ background: SLOPE_COLORS[s] }} aria-hidden />{SLOPE_NAMES[s]}</li>)}
     </ul>
   );
 }
@@ -36,9 +36,8 @@ export function HikeProfile({ hike, spot, onSpot }: { hike: Hike; spot: number |
   const step = [1, 2, 5, 10].find((s) => hike.distance_m / 1000 / s <= 5) ?? 20;
   const kms = Array.from({ length: Math.floor(hike.distance_m / 1000 / step) + 1 }, (_, i) => i * step);
   const line = (points: typeof profile) => points.map((p) => `${x(p.at).toFixed(1)},${y(p.ele).toFixed(1)}`).join(' ');
-  const slopeHere = (at: number) => (parts.find((s) => at <= s.points[s.points.length - 1].at) ?? parts[parts.length - 1]).slope;
   const here = spot === null ? null : pointAt(profile, spot);
-  const text = here ? `À ${here.at < 10 ? '0 m' : formatDistance(here.at)} du départ : ${Math.round(here.ele)} m d’altitude, ${SLOPE_NAMES[slopeHere(here.at)]}` : null;
+  const text = here ? `À ${here.at < 10 ? '0 m' : formatDistance(here.at)} du départ : ${Math.round(here.ele)} m d’altitude, ${describeSlope(profile, here.at)}` : null;
 
   return (
     <section className="card hike-profile">
