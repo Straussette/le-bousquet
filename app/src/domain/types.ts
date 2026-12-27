@@ -160,6 +160,7 @@ export interface Hike {
   distance_m: number;
   climb_m: number;
   duration_min: number;
+  trail_min?: number | null; // running time given by someone who ran it; estimated if absent
   path_percent: number; // share off tarmac roads
   track: [number, number, number][];
   position: number;

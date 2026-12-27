@@ -38,6 +38,7 @@ it('estimates the time at a trail runner’s pace', () => {
   expect(trailMinutes({ distance_m: 5800, climb_m: 120 })).toBe(35);
   expect(trailMinutes({ distance_m: 20000, climb_m: 800 })).toBe(140);
   expect(trailMinutes({ distance_m: 300, climb_m: 0 })).toBe(5);
+  expect(trailMinutes({ distance_m: 5800, climb_m: 120, trail_min: 50 })).toBe(50);
 });
 
 it('formats distances and durations', () => {
