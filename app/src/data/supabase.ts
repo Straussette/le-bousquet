@@ -1,5 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import type { Expense, ExpenseFile, GuideItem, GuideSettings, HouseDocument, Photo, PublicGuide, RecurringCharge, Role, SplitKey } from '../domain/types';
+import type { Expense, ExpenseFile, GuideItem, GuideSettings, Hike, HikeMap, HouseDocument, Photo, PublicGuide, RecurringCharge, Role, SplitKey } from '../domain/types';
 import type { DocumentMeta, HouseData, New, NewPhoto, PhotoSize, Store } from './store';
 import { documentPath, newId, photoPath } from './store';
 
@@ -31,7 +31,7 @@ export class SupabaseStore implements Store {
   constructor(private db: SupabaseClient) {}
 
   async load(): Promise<HouseData> {
-    const [members, stays, keys, expenses, settlements, documents, charges, files, invites, guideSettings, guideItems, photos] = await Promise.all([
+    const [members, stays, keys, expenses, settlements, documents, charges, files, invites, guideSettings, guideItems, photos, hikeNames] = await Promise.all([
       this.db.from('members').select('id, display_name, role, email, user_id, color').order('created_at'),
       this.db.from('stays').select('*').order('arrival'),
       this.db.from('split_keys').select('*, shares:split_key_shares(member_id, weight)').order('created_at'),
@@ -44,6 +44,7 @@ export class SupabaseStore implements Store {
       this.db.from('guide_settings').select('intro, address, latitude, longitude, access, share_token').maybeSingle(),
       this.db.from('guide_items').select('*').order('position'),
       this.db.from('photos').select('*').order('taken_on', { ascending: false }),
+      this.db.from('hikes').select('id, name').order('position'),
     ]);
     const num = <T extends { weight: unknown }>(xs: T[]) => xs.map((x) => ({ ...x, weight: Number(x.weight) }));
     return {
@@ -61,6 +62,7 @@ export class SupabaseStore implements Store {
         items: check(guideItems) as GuideItem[],
       },
       photos: (check(photos) as Photo[]).map((p) => ({ ...p, size_bytes: Number(p.size_bytes) })),
+      hikeNames: check(hikeNames),
     } as HouseData;
   }
 
@@ -130,6 +132,20 @@ export class SupabaseStore implements Store {
   async setGuideLink(on: boolean) {
     check(await this.db.from('guide_settings').update({ share_token: on ? newId() : null }).eq('id', true));
   }
+  async hikes(): Promise<HikeMap> {
+    const hikes = check(await this.db.from('hikes').select('*').order('position')) as Hike[];
+    // The API returns 1000 rows at most, without saying so: read the paths page by page.
+    const PAGE = 1000;
+    const paths: HikeMap['paths'] = [];
+    for (let from = 0; ; from += PAGE) {
+      const rows = check(await this.db.from('hike_paths').select('line').order('id').range(from, from + PAGE - 1)) as { line: [number, number][] }[];
+      paths.push(...rows.map((p) => p.line));
+      if (rows.length < PAGE) return { hikes, paths };
+    }
+  }
+  async publicHikes(token: string) {
+    return check(await this.db.rpc('public_hikes', { token })) as HikeMap | null;
+  }
   async publicGuide(token: string): Promise<PublicGuide | null> {
     return check(await this.db.rpc('public_guide', { token })) as PublicGuide | null;
   }
@@ -186,7 +202,7 @@ export class SupabaseStore implements Store {
       throw e;
     }
   }
-  async updatePhoto(id: string, changes: Pick<Photo, 'caption' | 'taken_on'>) {
+  async updatePhoto(id: string, changes: Pick<Photo, 'caption' | 'taken_on' | 'hike_id'>) {
     check(await this.db.from('photos').update(changes).eq('id', id));
   }
   async deletePhoto(p: Photo) {

@@ -1,4 +1,4 @@
-import type { Expense, ExpenseFile, GuideItem, GuideSettings, HouseDocument, Invite, Photo, PublicGuide, Member, RecurringCharge, Role, Settlement, SplitKey, Stay } from '../domain/types';
+import type { Expense, ExpenseFile, GuideItem, GuideSettings, HikeMap, HouseDocument, Invite, Photo, PublicGuide, Member, RecurringCharge, Role, Settlement, SplitKey, Stay } from '../domain/types';
 
 export interface HouseData {
   members: Member[];
@@ -13,6 +13,8 @@ export interface HouseData {
   invites: Invite[];
   guide: { settings: GuideSettings; items: GuideItem[] };
   photos: Photo[];
+  /** Names only: the tracks are loaded by the hikes page. */
+  hikeNames: { id: string; name: string }[];
 }
 
 export type New<T extends { id: string }> = Omit<T, 'id'> & { id?: string };
@@ -43,6 +45,10 @@ export interface Store {
   setGuideLink(on: boolean): Promise<void>;
   /** For guests, without an account. Null if the link is wrong or turned off. */
   publicGuide(token: string): Promise<PublicGuide | null>;
+  /** Loaded only by the hikes page: the tracks are heavy. */
+  hikes(): Promise<HikeMap>;
+  /** For guests, with the guide's link. Null if the link is wrong or turned off. */
+  publicHikes(token: string): Promise<HikeMap | null>;
   /** Uploads the file then records the document. */
   addDocument(meta: DocumentMeta, file: File): Promise<void>;
   updateDocument(id: string, meta: DocumentMeta): Promise<void>;
@@ -51,14 +57,14 @@ export interface Store {
   documentUrl(doc: HouseDocument): Promise<string>;
   /** Records the photo, then uploads its two files (already shrunk). */
   addPhoto(p: NewPhoto): Promise<void>;
-  updatePhoto(id: string, changes: Pick<Photo, 'caption' | 'taken_on'>): Promise<void>;
+  updatePhoto(id: string, changes: Pick<Photo, 'caption' | 'taken_on' | 'hike_id'>): Promise<void>;
   deletePhoto(p: Photo): Promise<void>;
   /** Short-lived links to show photos, by photo id. */
   photoUrls(ids: string[], size: PhotoSize): Promise<Record<string, string>>;
 }
 
 export type PhotoSize = 'photo' | 'thumb';
-export type NewPhoto = Pick<Photo, 'caption' | 'taken_on' | 'width' | 'height'> & { photo: Blob; thumb: Blob };
+export type NewPhoto = Pick<Photo, 'caption' | 'taken_on' | 'width' | 'height' | 'hike_id'> & { photo: Blob; thumb: Blob };
 export const photoPath = (id: string, size: PhotoSize) => `${id}/${size}.jpg`;
 
 export type DocumentMeta = Pick<HouseDocument, 'title' | 'category' | 'doc_date' | 'note' | 'visibility' | 'expense_id'>;

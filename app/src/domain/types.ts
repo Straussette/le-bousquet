@@ -146,4 +146,28 @@ export interface Photo {
   size_bytes: number;
   created_by: string | null;
   created_at: string;
+  hike_id?: string | null; // the hike it was taken on, if any
+}
+
+export type LatLon = readonly [lat: number, lon: number];
+
+/** A loop from the house. The track holds [latitude, longitude, elevation in metres]. */
+export interface Hike {
+  id: string;
+  name: string;
+  description: string;
+  warning: string; // a danger to read before leaving; '' if none
+  distance_m: number;
+  climb_m: number;
+  duration_min: number;
+  trail_min?: number | null; // running time given by someone who ran it; estimated if absent
+  path_percent: number; // share off tarmac roads
+  track: [number, number, number][];
+  position: number;
+}
+
+export interface HikeMap {
+  hikes: Hike[];
+  /** Paths the family has walked several times, even missing from official maps. */
+  paths: [number, number][][];
 }

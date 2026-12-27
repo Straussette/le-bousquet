@@ -9,6 +9,7 @@ import { Calendar } from './ui/Calendar';
 import { DocumentForm, Documents } from './ui/Documents';
 import { ExpenseForm } from './ui/ExpenseForm';
 import { Expenses } from './ui/Expenses';
+import { HikesPage } from './ui/Hikes';
 import { Home } from './ui/Home';
 import { Login } from './ui/Login';
 import { Join } from './ui/Join';
@@ -64,6 +65,7 @@ function Shell() {
           <Route path="/souvenir/:id" element={<PhotoView />} />
           <Route path="/reglages" element={<Settings />} />
           <Route path="/livret" element={<GuideEditor />} />
+          <Route path="/balades/:id?" element={<HikesPage />} />
           <Route path="/maison" element={<HouseInfo />} />
           <Route path="/rejoindre/:token" element={h.store.demo ? <DemoJoin /> : <Home />} />
           <Route path="*" element={<Home />} />
@@ -75,6 +77,7 @@ function Shell() {
         <NavLink to="/calendrier">Calendrier</NavLink>
         <NavLink to="/depenses">Dépenses</NavLink>
         <NavLink to="/comptes">Comptes</NavLink>
+        <NavLink to="/balades">Balades</NavLink>
         <NavLink to="/souvenirs">Souvenirs</NavLink>
       </nav>
     </HashRouter>

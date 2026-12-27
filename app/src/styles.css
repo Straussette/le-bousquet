@@ -145,7 +145,7 @@ input[type='checkbox'] { width: 24px; height: 24px; min-height: 0; accent-color:
   position: fixed; bottom: 0; left: 0; right: 0; display: flex; justify-content: space-around;
   background: var(--card); border-top: 1px solid var(--line); padding: 6px max(4px, env(safe-area-inset-right, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)) max(4px, env(safe-area-inset-left, 0px));
 }
-.tabs a { flex: 1; text-align: center; padding: 10px 2px; color: var(--muted); text-decoration: none; font-size: 0.82rem; border-radius: 10px; }
+.tabs a { flex: 1 1 auto; text-align: center; padding: 10px 1px; color: var(--muted); text-decoration: none; font-size: clamp(0.62rem, 3.6vw, 0.82rem); border-radius: 10px; }
 .tabs a.active { color: var(--accent); font-weight: 700; background: var(--accent-soft); }
 
 .demo-bar {
@@ -234,3 +234,42 @@ textarea { font: inherit; padding: 12px; border-radius: 10px; border: 1px solid 
 .fold-heading { margin: 10px 0 -4px; font-size: 1.3rem; }
 .add-here { margin-top: 12px; }
 @media print { .fold > summary::after { display: none; } }
+
+/* Balades */
+.hike-map-box { scroll-margin-top: 8px; }
+.hike-map { height: 58vh; min-height: 320px; border-radius: var(--radius); border: 1px solid var(--line); background: #e9e6dc; isolation: isolate; font: inherit; }
+.hike-map .leaflet-bar a { width: 44px; height: 44px; line-height: 44px; font-size: 1.5rem; }
+.hike-map .leaflet-tooltip { font-size: 0.85rem; font-weight: 700; color: #2b2a26; padding: 2px 8px; }
+.hike-status:empty { display: none; }
+.hike-status p { margin: 0; }
+.hike-list { display: flex; flex-direction: column; gap: 10px; }
+.hike-list > li { padding: 0; }
+.hike-card { width: 100%; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left; background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: var(--radius); }
+.hike-card strong { font-size: 1.1rem; }
+.hike-swatch { display: inline-block; width: 26px; height: 8px; border-radius: 4px; margin-right: 10px; vertical-align: middle; }
+.hike-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0; }
+.hike-facts dt { color: var(--muted); font-size: 0.85rem; }
+.hike-facts dd { margin: 0; font-size: 1.25rem; font-weight: 600; }
+.hike-warning { background: var(--warn-bg); border-radius: 10px; padding: 10px 12px; margin: 14px 0 0; }
+.free-walk { border-left: 6px solid var(--accent); }
+.map-mode { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; margin: 10px 0; background: var(--accent-soft); border-radius: 14px; }
+.map-mode button { background: transparent; color: var(--text); padding: 8px; }
+.map-mode button[aria-pressed="true"] { background: var(--card); font-weight: 700; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25); }
+.slope-legend { display: grid; grid-template-columns: auto auto; justify-content: start; gap: 4px 18px; margin: 8px 0; font-size: 0.85rem; }
+.slope-legend li { display: flex; align-items: center; gap: 6px; padding: 0; border: 0; }
+.slope-legend span { width: 16px; height: 16px; border-radius: 4px; }
+.profile-box { position: relative; }
+.profile-box svg { display: block; width: 100%; height: auto; }
+.profile-box text { font-size: 12px; fill: var(--muted); }
+.profile-box .grid { stroke: var(--line); }
+.profile-box .crest { fill: none; stroke: var(--text); stroke-width: 1.5; stroke-linejoin: round; }
+.profile-box .cursor { stroke: var(--text); stroke-width: 2; }
+.profile-box .cursor-dot { fill: #000; stroke: #fff; stroke-width: 2; }
+/* An invisible slider over the whole drawing: finger, mouse and keyboard all work. */
+.profile-box input { position: absolute; top: 0; bottom: 0; width: auto; height: 100%; min-height: 0; margin: 0; padding: 0; opacity: 0; cursor: pointer; -webkit-appearance: none; appearance: none; touch-action: pan-y; }
+.profile-box input::-webkit-slider-runnable-track { height: 100%; }
+.profile-box input::-webkit-slider-thumb { -webkit-appearance: none; width: 1px; height: 100%; }
+.profile-box input::-moz-range-thumb { width: 1px; height: 100%; border: 0; }
+.profile-box:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+.profile-text { min-height: 2.9em; margin: 8px 0 0; }
+.hike-arrow path { fill: #fff; stroke: #2b2a26; stroke-width: 1.6; stroke-linejoin: round; }

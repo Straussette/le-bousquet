@@ -102,7 +102,7 @@ Un espace pour la paperasse de la maison : taxe foncière, assurance, factures i
 
 - Un papier : un fichier (PDF ou photo, 20 Mo au plus), un nom, une catégorie, une date, une note facultative (n° de contrat, échéance).
 - **Réservé aux gestionnaires** par défaut : eux seuls le voient, l'ajoutent, le modifient ou le suppriment.
-- Un gestionnaire peut le **partager avec toute la famille** (l'attestation d'assurance, par exemple). Les utilisateurs ne voient que les papiers partagés. On y accède depuis l'accueil : carte « Gestion » pour les gestionnaires, carte « Papiers de la maison » pour les autres s'il y a des papiers partagés (la barre du bas garde cinq onglets, lisibles sur un téléphone).
+- Un gestionnaire peut le **partager avec toute la famille** (l'attestation d'assurance, par exemple). Les utilisateurs ne voient que les papiers partagés. On y accède depuis l'accueil : carte « Gestion » pour les gestionnaires, carte « Papiers de la maison » pour les autres s'il y a des papiers partagés (la barre du bas garde six onglets au plus, lisibles sur un téléphone).
 - Un papier peut être **lié à une dépense** : la facture se retrouve depuis l'écran de la dépense.
 - Rangement par catégorie, du plus récent au plus ancien, avec une recherche dès qu'il y en a plusieurs.
 - Les fichiers sont dans un espace de stockage privé ; on les ouvre par un lien valable dix minutes.
@@ -139,11 +139,25 @@ Une page pour les amis invités, qui n'ont pas de compte : le plan, les infos pr
 - Chacun modifie ou retire ses propres photos ; les gestionnaires peuvent tout modifier ou retirer.
 - Fichiers : bucket privé `photos`, chemins `<id de la photo>/photo.jpg` et `<id de la photo>/thumb.jpg` ; le premier dossier sert aux règles d'accès.
 
+## Balades
+
+- Une page « Balades » : les boucles à pied au départ de la maison, sur le fond de carte de l'IGN. Les membres l'ouvrent par l'onglet « Balades », les invités depuis le livret (`#/livret/<jeton>/balades`) avec le même lien secret : le couper ferme aussi les balades.
+- Un appui sur une balade (dans la liste ou sur la carte) la montre seule, avec la distance, la durée à pied, le temps estimé en trail (5 minutes par kilomètre, 100 m de montée comptant pour un kilomètre de plus, arrondi à 5 minutes, sans les pauses ; un temps donné par quelqu'un qui l'a courue, `hikes.trail_min`, passe avant), la montée, la part de chemins (hors routes goudronnées), une description et « Télécharger le tracé » (GPX).
+- Une balade peut porter un **avertissement** (descente dangereuse…) : un signe ⚠️ dans la liste, le texte en évidence sur sa fiche, et dans le fichier téléchargé.
+- **« Où suis-je ? »** montre la position du téléphone sur la carte et la suit. Si une balade est choisie, la page dit si l'on est sur son chemin, ou à quelle distance. La position n'est ni envoyée ni enregistrée ; un refus ou une position introuvable s'explique en une phrase.
+- **Profil** : sous la carte d'une balade, le dessin des altitudes, coloré selon la pente (plat sous 5 %, raide dès 15 %, très raide dès 30 %, mesurée sur 60 m, sans les passages de moins de 50 m). Un doigt glissé dessus donne la distance, l'altitude et la pente (arrondie à 5 %), et montre l'endroit sur la carte. Le dessin couvre au moins 150 m d'altitude, pour ne pas exagérer une balade douce. Les altitudes viennent de l'IGN, corrigées (au script de chargement, hors dépôt) là où au moins trois passages mesurés à la montre s'accordent sur une autre pente ; les 60 m sont le lissage le plus proche de ces mesures.
+- **Carte simple / Dénivelé**, quand une balade est ouverte : le second choix colore le tracé avec les mêmes couleurs (chaud en montée, froid en descente), avec des flèches pour le sens de la balade. Aucun changement de cadrage.
+- **Balade libre** : la carte avec toutes les balades et tous les chemins connus. Elle suit la personne jusqu'à ce qu'elle déplace la carte elle-même, et dit à quelle distance sont le chemin connu le plus proche et Le Bousquet (à vol d'oiseau). Rien n'est enregistré.
+- **Photos** : sur la fiche d'une balade, un membre voit ses photos et en ajoute. Ce sont des photos des Souvenirs rattachées à la balade (`photos.hike_id`), avec les mêmes droits ; on peut aussi choisir la balade en modifiant une photo de l'album. Les invités ne voient pas ces photos et ne peuvent pas en ajouter.
+- « Montrer tous les chemins connus » ajoute ceux que la famille a pris plusieurs fois, même absents des cartes.
+- Les tracés sont des données personnelles : ils sont dans la base (`hikes`, `hike_paths`), chargés par un script hors dépôt après accord de la famille. Personne ne les modifie depuis l'app. Un invité les reçoit par `public_hikes(token)`. La démo montre des boucles inventées, ailleurs.
+- Il faut du réseau pour voir le fond de carte.
+
 ## Hors version 1 (étapes suivantes)
 
 - Infos et tutos : « Ouvrir la maison », « Fermer la maison » en listes à cocher, infos pratiques.
 - Notifications (« Claire arrive vendredi »).
-- Balades : les traces GPX de la famille, avec une carte du tracé, la distance, le dénivelé, et le fichier à télécharger pour la montre ou le téléphone.
+- Balades : ajouter ou modifier une balade depuis l'app ; garder la carte sur le téléphone pour marcher sans réseau.
 
 ## Technique
 

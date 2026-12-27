@@ -12,6 +12,7 @@ App web de la maison de famille du Bousquet : calendrier des venues, dépenses p
 - Justificatifs : bucket privé `receipts`, chemin `<id de la dépense>/<id du fichier>/<nom>` ; le premier dossier sert aux règles d'accès.
 - Photos (Souvenirs) : bucket privé `photos`, chemins `<id de la photo>/photo.jpg` et `thumb.jpg`, réduites dans le navigateur avant l'envoi.
 - Connexion : code à 6 chiffres ou lien (PKCE) ; invitation par `#/rejoindre/<jeton>`, gardé dans le navigateur jusqu'à l'inscription (`app/src/invite.ts`).
-- Livret d'accueil : seule porte pour un visiteur sans compte, la fonction `public_guide(token)` ; aucune table n'est lisible par `anon` (les tests le vérifient, avec les droits par défaut de Supabase).
+- Livret d'accueil : seule porte pour un visiteur sans compte, les fonctions `public_guide(token)` et `public_hikes(token)` ; aucune table n'est lisible par `anon` (les tests le vérifient, avec les droits par défaut de Supabase).
+- Balades : tables `hikes` et `hike_paths`, en lecture seule dans l'app ; vrais tracés chargés par un script hors dépôt, jamais committés.
 - Un changement de schéma = une nouvelle migration dans `supabase/migrations/`, plus des tests dans `supabase/tests/rls_test.sql`.
 - Tests : `cd app && npm test && npm run build && npm run e2e`, puis `supabase/tests/run.sh`. Une fonctionnalité visible ajoute ou complète son parcours dans `app/e2e/`.
