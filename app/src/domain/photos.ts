@@ -13,6 +13,17 @@ export function fitWithin(width: number, height: number, max: number): { width: 
  * Day the picture was taken, read from the EXIF block of a JPEG
  * (DateTimeOriginal, else DateTimeDigitized, else DateTime). Null when absent or unreadable.
  */
+const HEIF_BRANDS = ['heic', 'heix', 'heim', 'heis', 'hevc', 'hevx', 'mif1', 'msf1'];
+
+/** True for an iPhone HEIC/HEIF picture, by its type, its name or its first bytes ("ftyp" + brand). */
+export function looksLikeHeic(name: string, type: string, head: ArrayBuffer): boolean {
+  if (/^image\/hei[cf](-sequence)?$/i.test(type) || /\.hei[cf]$/i.test(name)) return true;
+  const b = new Uint8Array(head.slice(4, 12));
+  if (b.length < 8) return false;
+  const text = String.fromCharCode(...b);
+  return text.startsWith('ftyp') && HEIF_BRANDS.includes(text.slice(4));
+}
+
 export function exifDate(buffer: ArrayBuffer): ISODate | null {
   const v = new DataView(buffer);
   if (v.byteLength < 4 || v.getUint16(0) !== 0xffd8) return null;

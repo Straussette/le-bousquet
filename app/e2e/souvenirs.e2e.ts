@@ -24,6 +24,14 @@ test('the photo album: upload, shrink, caption, remove', async ({ page }) => {
   await page.locator('.dialog button').first().click();
   await expect(page.locator('.photo-thumb')).toHaveCount(5);
 
+  // An iPhone HEIC picture is converted in the browser (Chromium cannot open it natively).
+  await page.locator('input[type=file]').setInputFiles(new URL('./files/IMG_0002.heic', import.meta.url).pathname);
+  await expect(page.locator('.photo-thumb')).toHaveCount(6, { timeout: 30_000 });
+  await page.locator('.photo-thumb').first().click();
+  await expect(page.locator('.photo-full img')).toBeVisible();
+  expect(await page.locator('.photo-full img').evaluate((i: HTMLImageElement) => [i.naturalWidth, i.naturalHeight])).toEqual([1600, 1200]);
+  await page.goBack();
+
   await page.locator('.photo-thumb').first().click();
   const img = page.locator('.photo-full img');
   await expect(img).toBeVisible();
@@ -34,7 +42,7 @@ test('the photo album: upload, shrink, caption, remove', async ({ page }) => {
   await expect(page.getByText('Le grand ménage')).toBeVisible();
   await expect(page.getByText('Ajoutée par Anne')).toBeVisible();
   await page.getByRole('button', { name: 'Plus ancienne ›' }).click();
-  await expect(page.getByText('2 / 5')).toBeVisible();
+  await expect(page.getByText('2 / 6')).toBeVisible();
 
   // Léa can remove her photo, not Claire's.
   await switchTo(page, 'lea');
@@ -45,6 +53,6 @@ test('the photo album: upload, shrink, caption, remove', async ({ page }) => {
   await page.getByRole('button', { name: 'Retirer la photo' }).click();
   await page.locator('.dialog').getByRole('button', { name: 'Retirer' }).click();
   await expect(page.getByRole('heading', { name: 'Souvenirs' })).toBeVisible();
-  await expect(page.locator('.photo-thumb')).toHaveCount(4);
+  await expect(page.locator('.photo-thumb')).toHaveCount(5);
   await expectNoOverflow(page);
 });
