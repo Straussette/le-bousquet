@@ -131,11 +131,15 @@ export class SupabaseStore implements Store {
     check(await this.db.from('guide_settings').update({ share_token: on ? newId() : null }).eq('id', true));
   }
   async hikes(): Promise<HikeMap> {
-    const [hikes, paths] = await Promise.all([
-      this.db.from('hikes').select('*').order('position'),
-      this.db.from('hike_paths').select('line'),
-    ]);
-    return { hikes: check(hikes) as Hike[], paths: (check(paths) as { line: [number, number][] }[]).map((p) => p.line) };
+    const hikes = check(await this.db.from('hikes').select('*').order('position')) as Hike[];
+    // The API returns 1000 rows at most, without saying so: read the paths page by page.
+    const PAGE = 1000;
+    const paths: HikeMap['paths'] = [];
+    for (let from = 0; ; from += PAGE) {
+      const rows = check(await this.db.from('hike_paths').select('line').order('id').range(from, from + PAGE - 1)) as { line: [number, number][] }[];
+      paths.push(...rows.map((p) => p.line));
+      if (rows.length < PAGE) return { hikes, paths };
+    }
   }
   async publicHikes(token: string) {
     return check(await this.db.rpc('public_hikes', { token })) as HikeMap | null;
