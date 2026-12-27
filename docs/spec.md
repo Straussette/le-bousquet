@@ -139,11 +139,21 @@ Une page pour les amis invités, qui n'ont pas de compte : le plan, les infos pr
 - Chacun modifie ou retire ses propres photos ; les gestionnaires peuvent tout modifier ou retirer.
 - Fichiers : bucket privé `photos`, chemins `<id de la photo>/photo.jpg` et `<id de la photo>/thumb.jpg` ; le premier dossier sert aux règles d'accès.
 
+## Balades
+
+- Une page « Balades » : les boucles à pied au départ de la maison, sur le fond de carte de l'IGN. Les membres l'ouvrent depuis l'accueil, les invités depuis le livret (`#/livret/<jeton>/balades`) avec le même lien secret : le couper ferme aussi les balades.
+- Un appui sur une balade (dans la liste ou sur la carte) la montre seule, avec la distance, la durée à pied, la montée, la part de chemins (hors routes goudronnées), une description et « Télécharger le tracé » (GPX).
+- Une balade peut porter un **avertissement** (descente dangereuse…) : un signe ⚠️ dans la liste, le texte en évidence sur sa fiche, et dans le fichier téléchargé.
+- **« Où suis-je ? »** montre la position du téléphone sur la carte et la suit. Si une balade est choisie, la page dit si l'on est sur son chemin, ou à quelle distance. La position n'est ni envoyée ni enregistrée ; un refus ou une position introuvable s'explique en une phrase.
+- « Montrer tous les chemins connus » ajoute ceux que la famille a pris plusieurs fois, même absents des cartes.
+- Les tracés sont des données personnelles : ils sont dans la base (`hikes`, `hike_paths`), chargés par un script hors dépôt après accord de la famille. Personne ne les modifie depuis l'app. Un invité les reçoit par `public_hikes(token)`. La démo montre des boucles inventées, ailleurs.
+- Il faut du réseau pour voir le fond de carte.
+
 ## Hors version 1 (étapes suivantes)
 
 - Infos et tutos : « Ouvrir la maison », « Fermer la maison » en listes à cocher, infos pratiques.
 - Notifications (« Claire arrive vendredi »).
-- Balades : les traces GPX de la famille, avec une carte du tracé, la distance, le dénivelé, et le fichier à télécharger pour la montre ou le téléphone.
+- Balades : ajouter ou modifier une balade depuis l'app ; garder la carte sur le téléphone pour marcher sans réseau.
 
 ## Technique
 

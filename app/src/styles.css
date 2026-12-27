@@ -234,3 +234,20 @@ textarea { font: inherit; padding: 12px; border-radius: 10px; border: 1px solid 
 .fold-heading { margin: 10px 0 -4px; font-size: 1.3rem; }
 .add-here { margin-top: 12px; }
 @media print { .fold > summary::after { display: none; } }
+
+/* Balades */
+.hike-map-box { scroll-margin-top: 8px; }
+.hike-map { height: 58vh; min-height: 320px; border-radius: var(--radius); border: 1px solid var(--line); background: #e9e6dc; isolation: isolate; font: inherit; }
+.hike-map .leaflet-bar a { width: 44px; height: 44px; line-height: 44px; font-size: 1.5rem; }
+.hike-map .leaflet-tooltip { font-size: 0.85rem; font-weight: 700; color: #2b2a26; padding: 2px 8px; }
+.hike-status:empty { display: none; }
+.hike-status p { margin: 0; }
+.hike-list { display: flex; flex-direction: column; gap: 10px; }
+.hike-list > li { padding: 0; }
+.hike-card { width: 100%; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left; background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: var(--radius); }
+.hike-card strong { font-size: 1.1rem; }
+.hike-swatch { display: inline-block; width: 26px; height: 8px; border-radius: 4px; margin-right: 10px; vertical-align: middle; }
+.hike-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0; }
+.hike-facts dt { color: var(--muted); font-size: 0.85rem; }
+.hike-facts dd { margin: 0; font-size: 1.25rem; font-weight: 600; }
+.hike-warning { background: var(--warn-bg); border-radius: 10px; padding: 10px 12px; margin: 14px 0 0; }

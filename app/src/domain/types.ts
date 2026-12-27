@@ -147,3 +147,25 @@ export interface Photo {
   created_by: string | null;
   created_at: string;
 }
+
+export type LatLon = readonly [lat: number, lon: number];
+
+/** A loop from the house. The track holds [latitude, longitude, elevation in metres]. */
+export interface Hike {
+  id: string;
+  name: string;
+  description: string;
+  warning: string; // a danger to read before leaving; '' if none
+  distance_m: number;
+  climb_m: number;
+  duration_min: number;
+  path_percent: number; // share off tarmac roads
+  track: [number, number, number][];
+  position: number;
+}
+
+export interface HikeMap {
+  hikes: Hike[];
+  /** Paths the family has walked several times, even missing from official maps. */
+  paths: [number, number][][];
+}

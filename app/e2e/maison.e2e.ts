@@ -2,7 +2,7 @@ import { expect, expectNoOverflow, openAs, test } from './fixtures';
 
 test('the family house page; family-only entries never reach guests', async ({ page }) => {
   await openAs(page, 'lea');
-  await page.locator('a.house-card').click();
+  await page.locator('a.house-card', { hasText: 'Infos pratiques' }).click();
   await expect(page.getByRole('heading', { name: 'La maison', exact: true })).toBeVisible();
   // Sections start folded and say how many entries they hold.
   await expect(page.getByText('Code du Wi-Fi')).toBeHidden();

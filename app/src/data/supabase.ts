@@ -1,5 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import type { Expense, ExpenseFile, GuideItem, GuideSettings, HouseDocument, Photo, PublicGuide, RecurringCharge, Role, SplitKey } from '../domain/types';
+import type { Expense, ExpenseFile, GuideItem, GuideSettings, Hike, HikeMap, HouseDocument, Photo, PublicGuide, RecurringCharge, Role, SplitKey } from '../domain/types';
 import type { DocumentMeta, HouseData, New, NewPhoto, PhotoSize, Store } from './store';
 import { documentPath, newId, photoPath } from './store';
 
@@ -129,6 +129,20 @@ export class SupabaseStore implements Store {
   }
   async setGuideLink(on: boolean) {
     check(await this.db.from('guide_settings').update({ share_token: on ? newId() : null }).eq('id', true));
+  }
+  async hikes(): Promise<HikeMap> {
+    const hikes = check(await this.db.from('hikes').select('*').order('position')) as Hike[];
+    // The API returns 1000 rows at most, without saying so: read the paths page by page.
+    const PAGE = 1000;
+    const paths: HikeMap['paths'] = [];
+    for (let from = 0; ; from += PAGE) {
+      const rows = check(await this.db.from('hike_paths').select('line').order('id').range(from, from + PAGE - 1)) as { line: [number, number][] }[];
+      paths.push(...rows.map((p) => p.line));
+      if (rows.length < PAGE) return { hikes, paths };
+    }
+  }
+  async publicHikes(token: string) {
+    return check(await this.db.rpc('public_hikes', { token })) as HikeMap | null;
   }
   async publicGuide(token: string): Promise<PublicGuide | null> {
     return check(await this.db.rpc('public_guide', { token })) as PublicGuide | null;

@@ -8,6 +8,7 @@ import { linkify, telHref } from '../domain/text';
 import { useHouse } from '../house';
 import { BackTitle, Field } from './bits';
 import { ask, tell } from './dialog';
+import { HikesContent, useHikes } from './Hikes';
 
 export { INFO_CATEGORIES, RECO_CATEGORIES };
 
@@ -51,7 +52,7 @@ function Fold({ id, title, summary, count, open, onToggle, children }: {
 }
 
 /** The guide as a guest sees it, or, with `family`, the members' page "La maison". */
-export function GuideView({ guide, family }: { guide: PublicGuide; family?: FamilyView }) {
+export function GuideView({ guide, family, hikesHref }: { guide: PublicGuide; family?: FamilyView; hikesHref?: string }) {
   const point = guide.latitude !== null && guide.longitude !== null ? { lat: guide.latitude, lon: guide.longitude } : null;
   const links = directionLinks(point, guide.address);
   const hasAccess = !!(point || guide.address || guide.access);
@@ -132,6 +133,12 @@ export function GuideView({ guide, family }: { guide: PublicGuide; family?: Fami
           {guide.intro && <RichText text={guide.intro} />}
           <p className="hint no-print">Touchez une rubrique pour l’ouvrir.</p>
         </header>
+      )}
+      {hikesHref && (
+        <a className="card house-card no-print" href={hikesHref}>
+          <strong>Balades</strong>
+          <span className="muted">La carte des boucles à pied au départ du Bousquet</span>
+        </a>
       )}
       {infos.length > 0 && <h2 className="fold-heading">Infos pratiques</h2>}
       {infos.map(render)}
@@ -240,6 +247,16 @@ export function HouseInfo() {
 export function PublicGuidePage({ store, token }: { store: Store; token: string }) {
   const [guide, setGuide] = useState<PublicGuide | null | undefined>(undefined);
   const [error, setError] = useState(false);
+  const hikes = useHikes(store, token);
+  const [hash, setHash] = useState(window.location.hash);
+  useEffect(() => {
+    const onHash = () => {
+      setHash(window.location.hash);
+      window.scrollTo(0, 0);
+    };
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
   useEffect(() => {
     document.title = 'Bienvenue au Bousquet';
     store.publicGuide(token).then(setGuide, () => setError(true));
@@ -247,7 +264,16 @@ export function PublicGuidePage({ store, token }: { store: Store; token: string 
   if (error) return <div className="center-page"><p>Le livret n’a pas pu être chargé. Vérifiez la connexion et réessayez.</p></div>;
   if (guide === undefined) return <div className="center-page"><p>Chargement…</p></div>;
   if (guide === null) return <div className="center-page"><h1>Le Bousquet</h1><p>Ce lien n’est plus valable. Demandez le nouveau à la personne qui vous reçoit.</p></div>;
-  return <main><GuideView guide={guide} /></main>;
+  const home = `#/livret/${token}`;
+  if (hash.endsWith('/balades')) {
+    return (
+      <main className="page">
+        <div className="back-title"><a className="button secondary small-button" href={home}>‹ Le livret</a><h1>Balades</h1></div>
+        <HikesContent data={hikes} />
+      </main>
+    );
+  }
+  return <main><GuideView guide={guide} hikesHref={hikes?.hikes.length ? `${home}/balades` : undefined} /></main>;
 }
 
 /** Members: write the guide and manage its link. */
@@ -255,13 +281,14 @@ export function GuideEditor() {
   const h = useHouse();
   const { settings, items } = h.guide;
   const [preview, setPreview] = useState(false);
+  const hikes = useHikes(h.store);
 
   if (preview) {
     const { share_token: _t, ...rest } = settings;
     return (
       <div className="page">
         <div className="info spread no-print"><span>Aperçu, tel que les invités le voient</span><button className="small-button" onClick={() => setPreview(false)}>Revenir</button></div>
-        <GuideView guide={{ ...rest, items: items.filter((i) => !i.family_only) }} />
+        <GuideView guide={{ ...rest, items: items.filter((i) => !i.family_only) }} hikesHref={hikes?.hikes.length ? '#/balades' : undefined} />
       </div>
     );
   }
