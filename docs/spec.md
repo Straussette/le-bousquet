@@ -131,7 +131,7 @@ Une page pour les amis invités, qui n'ont pas de compte : le plan, les infos pr
 
 - Un onglet « Souvenirs » pour tous les membres. Les invités du livret ne le voient pas.
 - « Ajouter des photos » : une ou plusieurs photos du téléphone ou de l'ordinateur. Une légende peut être ajoutée ensuite, en ouvrant la photo.
-- Chaque photo est réduite dans le navigateur avant l'envoi (1600 pixels au plus sur le grand côté, plus une vignette de 480 pixels, soit 1 Mo environ pour une photo d'iPhone), pour un envoi rapide et pour tenir dans l'espace gratuit (1 Go, de l'ordre de 1 000 photos). Pas de vidéos.
+- Chaque photo est réduite dans le navigateur avant l'envoi (1600 pixels au plus sur le grand côté, plus une vignette de 480 pixels, soit 1 Mo environ pour une photo d'iPhone), pour un envoi rapide et pour tenir dans l'espace gratuit (1 Go, de l'ordre de 1 000 photos). Les photos HEIC de l'iPhone sont converties en JPEG dans le navigateur quand il ne sait pas les ouvrir seul (le convertisseur, environ 3 Mo, n'est téléchargé qu'à ce moment-là). Pas de vidéos.
 - Si la connexion saute pendant l'envoi, l'app réessaie seule (trois essais en tout) ; une photo qui échoue encore est signalée, les autres sont gardées.
 - Date de la photo : celle de la prise de vue quand le fichier la donne, sinon celle du fichier ; modifiable.
 - Album trié de la plus récente à la plus ancienne. Les photos prises pendant une venue de la famille (de l'arrivée au jour du départ inclus) sont regroupées sous cette venue (« Du 12 au 20 juillet 2027 · Anne, Léa ») ; les autres, par mois. Les locations ne servent pas de regroupement.

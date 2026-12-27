@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { blockSpan, exifDate, fitWithin, groupPhotos } from './photos';
+import { blockSpan, exifDate, fitWithin, groupPhotos, looksLikeHeic } from './photos';
 import type { Photo, Stay } from './types';
 
 /** A minimal JPEG whose EXIF block holds the given tags (IFD0 and Exif IFD). */
@@ -90,5 +90,23 @@ describe('groupPhotos', () => {
   it('orders photos of the same day by when they were added, newest first', () => {
     const groups = groupPhotos([photo('old', '2027-01-05', '2027-01-05T08:00:00Z'), photo('new', '2027-01-05', '2027-01-06T08:00:00Z')], []);
     expect(groups[0].photos.map((p) => p.id)).toEqual(['new', 'old']);
+  });
+});
+
+describe('looksLikeHeic', () => {
+  const box = (brand: string) => new TextEncoder().encode(`\0\0\0\x18ftyp${brand}\0\0\0\0`).buffer;
+  const empty = new ArrayBuffer(0);
+  it('recognises the type or the name', () => {
+    expect(looksLikeHeic('x.bin', 'image/heic', empty)).toBe(true);
+    expect(looksLikeHeic('13158.HEIC', '', empty)).toBe(true);
+    expect(looksLikeHeic('photo.heif', 'application/octet-stream', empty)).toBe(true);
+  });
+  it('recognises the first bytes', () => {
+    expect(looksLikeHeic('IMG.jpg', 'image/jpeg', box('heic'))).toBe(true);
+    expect(looksLikeHeic('IMG', '', box('mif1'))).toBe(true);
+  });
+  it('leaves other pictures alone', () => {
+    expect(looksLikeHeic('IMG.jpg', 'image/jpeg', box('avif'))).toBe(false);
+    expect(looksLikeHeic('IMG.jpg', 'image/jpeg', new Uint8Array([0xff, 0xd8, 0xff, 0xe0]).buffer)).toBe(false);
   });
 });
