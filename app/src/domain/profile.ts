@@ -2,18 +2,19 @@ import type { Hike } from './types';
 
 export interface ProfilePoint { lat: number; lon: number; ele: number; at: number /* metres from the start */ }
 
-/** From steep descent (-2) to steep climb (2), in the direction of the hike. */
-export type Slope = -2 | -1 | 0 | 1 | 2;
+/** From very steep descent (-3) to very steep climb (3), in the direction of the hike. */
+export type Slope = -3 | -2 | -1 | 0 | 1 | 2 | 3;
 
 export const SLOPE_NAMES: Record<Slope, string> = {
-  [-2]: 'descente raide', [-1]: 'descente', 0: 'plat', 1: 'montée', 2: 'montée raide',
+  [-3]: 'descente très raide', [-2]: 'descente raide', [-1]: 'descente', 0: 'plat', 1: 'montée', 2: 'montée raide', 3: 'montée très raide',
 };
 
-/** The slope is measured over about 200 m, and very short stretches are grouped: a walker feels climbs, not bumps. */
-const HALF_WINDOW_M = 100;
-const MIN_STRETCH_M = 150;
+/** The slope is measured over 60 m, about two points of the track: longer, short steep climbs would vanish. */
+const HALF_WINDOW_M = 30;
+const MIN_STRETCH_M = 50;
 const GENTLE = 0.05;
 const STEEP = 0.15;
+const VERY_STEEP = 0.3;
 
 /** Elevation along the hike; distances are scaled so that the end matches the announced length. */
 export function profileOf({ track, distance_m }: Pick<Hike, 'track' | 'distance_m'>): ProfilePoint[] {
@@ -40,10 +41,19 @@ export function pointAt(profile: ProfilePoint[], at: number): ProfilePoint {
   return { lat: mix(a.lat, b.lat), lon: mix(a.lon, b.lon), ele: mix(a.ele, b.ele), at };
 }
 
+const gradient = (from: ProfilePoint, to: ProfilePoint) => (to.ele - from.ele) / (to.at - from.at || 1);
+
 function slopeBetween(from: ProfilePoint, to: ProfilePoint): Slope {
-  const s = (to.ele - from.ele) / (to.at - from.at || 1);
-  const size = Math.abs(s) >= STEEP ? 2 : Math.abs(s) >= GENTLE ? 1 : 0;
+  const s = gradient(from, to);
+  const size = [GENTLE, STEEP, VERY_STEEP].filter((limit) => Math.abs(s) >= limit).length;
   return (size && (s > 0 ? size : -size)) as Slope;
+}
+
+/** The slope at one place, in words; the figure is rounded to 5 %, elevations are no finer than that. */
+export function describeSlope(profile: ProfilePoint[], at: number): string {
+  const [from, to] = [pointAt(profile, at - HALF_WINDOW_M), pointAt(profile, at + HALF_WINDOW_M)];
+  const slope = slopeBetween(from, to);
+  return slope ? `${SLOPE_NAMES[slope]} (environ ${Math.round(Math.abs(gradient(from, to)) * 20) * 5} %)` : SLOPE_NAMES[0];
 }
 
 export function slopeAt(profile: ProfilePoint[], at: number): Slope {

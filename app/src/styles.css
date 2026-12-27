@@ -255,7 +255,7 @@ textarea { font: inherit; padding: 12px; border-radius: 10px; border: 1px solid 
 .map-mode { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; margin: 10px 0; background: var(--accent-soft); border-radius: 14px; }
 .map-mode button { background: transparent; color: var(--text); padding: 8px; }
 .map-mode button[aria-pressed="true"] { background: var(--card); font-weight: 700; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25); }
-.slope-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 8px 0; font-size: 0.85rem; }
+.slope-legend { display: grid; grid-template-columns: auto auto; justify-content: start; gap: 4px 18px; margin: 8px 0; font-size: 0.85rem; }
 .slope-legend li { display: flex; align-items: center; gap: 6px; padding: 0; border: 0; }
 .slope-legend span { width: 16px; height: 16px; border-radius: 4px; }
 .profile-box { position: relative; }
