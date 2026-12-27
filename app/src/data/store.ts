@@ -13,6 +13,8 @@ export interface HouseData {
   invites: Invite[];
   guide: { settings: GuideSettings; items: GuideItem[] };
   photos: Photo[];
+  /** Names only: the tracks are loaded by the hikes page. */
+  hikeNames: { id: string; name: string }[];
 }
 
 export type New<T extends { id: string }> = Omit<T, 'id'> & { id?: string };
@@ -55,14 +57,14 @@ export interface Store {
   documentUrl(doc: HouseDocument): Promise<string>;
   /** Records the photo, then uploads its two files (already shrunk). */
   addPhoto(p: NewPhoto): Promise<void>;
-  updatePhoto(id: string, changes: Pick<Photo, 'caption' | 'taken_on'>): Promise<void>;
+  updatePhoto(id: string, changes: Pick<Photo, 'caption' | 'taken_on' | 'hike_id'>): Promise<void>;
   deletePhoto(p: Photo): Promise<void>;
   /** Short-lived links to show photos, by photo id. */
   photoUrls(ids: string[], size: PhotoSize): Promise<Record<string, string>>;
 }
 
 export type PhotoSize = 'photo' | 'thumb';
-export type NewPhoto = Pick<Photo, 'caption' | 'taken_on' | 'width' | 'height'> & { photo: Blob; thumb: Blob };
+export type NewPhoto = Pick<Photo, 'caption' | 'taken_on' | 'width' | 'height' | 'hike_id'> & { photo: Blob; thumb: Blob };
 export const photoPath = (id: string, size: PhotoSize) => `${id}/${size}.jpg`;
 
 export type DocumentMeta = Pick<HouseDocument, 'title' | 'category' | 'doc_date' | 'note' | 'visibility' | 'expense_id'>;

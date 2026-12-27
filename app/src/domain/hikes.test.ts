@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { distanceToLine, formatDistance, formatDuration, gpxFileName, toGpx, whereAmI } from './hikes';
+import { distanceToLine, freeWalk, formatDistance, formatDuration, gpxFileName, toGpx, whereAmI } from './hikes';
 import type { Hike } from './types';
 
 const hike: Hike = {
@@ -26,6 +26,12 @@ describe('whereAmI', () => {
     expect(whereAmI([46.001, 2.01], 5, hike)).toBe('Vous êtes à 110 m du chemin de la balade.');
     expect(whereAmI([46.1, 2.01], 50_000, hike)).toBe('Vous êtes à 11,1 km du chemin de la balade.');
   });
+});
+
+it('guides a free walk: nearest known path, and the way home', () => {
+  const data = { hikes: [hike], paths: [[[46.01, 2], [46.01, 2.02]] as [number, number][]] };
+  expect(freeWalk([46.0101, 2], 5, data)).toBe('Vous êtes sur un chemin connu. Le Bousquet est à 1,1 km à vol d’oiseau.');
+  expect(freeWalk([46.012, 2], 5, data)).toBe('Le chemin connu le plus proche est à 220 m. Le Bousquet est à 1,3 km à vol d’oiseau.');
 });
 
 it('formats distances and durations', () => {

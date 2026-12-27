@@ -8,7 +8,7 @@ import { linkify, telHref } from '../domain/text';
 import { useHouse } from '../house';
 import { BackTitle, Field } from './bits';
 import { ask, tell } from './dialog';
-import { HikesContent, useHikes } from './Hikes';
+import { GuestHikes, useHikes } from './Hikes';
 
 export { INFO_CATEGORIES, RECO_CATEGORIES };
 
@@ -269,7 +269,7 @@ export function PublicGuidePage({ store, token }: { store: Store; token: string 
     return (
       <main className="page">
         <div className="back-title"><a className="button secondary small-button" href={home}>‹ Le livret</a><h1>Balades</h1></div>
-        <HikesContent data={hikes} />
+        <GuestHikes data={hikes} />
       </main>
     );
   }

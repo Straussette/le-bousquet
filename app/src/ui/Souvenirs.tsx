@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
-import { blockSpan, groupPhotos, type PhotoGroup } from '../domain/photos';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { blockSpan, groupPhotos, hikePhotos, type PhotoGroup } from '../domain/photos';
 import { isNetworkError, retryOnNetwork } from '../domain/retry';
 import type { Photo } from '../domain/types';
 import type { PhotoSize } from '../data/store';
@@ -41,10 +41,9 @@ function groupTitle(h: ReturnType<typeof useHouse>, g: PhotoGroup): { title: str
   return { title: dayRange(start, end), who };
 }
 
-export function Souvenirs() {
+/** The button that adds photos to the album, on a hike if `hikeId` is given. */
+export function AddPhotos({ hikeId = null }: { hikeId?: string | null }) {
   const h = useHouse();
-  const groups = useGroups();
-  const thumbs = usePhotoUrls(h.photos.map((p) => p.id), 'thumb');
   const input = useRef<HTMLInputElement>(null);
   const [progress, setProgress] = useState<string | null>(null);
 
@@ -57,7 +56,7 @@ export function Souvenirs() {
       setProgress(files.length > 1 ? `Envoi de la photo ${i + 1} sur ${files.length}…` : 'Envoi de la photo…');
       try {
         const photo = await preparePhoto(f);
-        await retryOnNetwork(() => h.store.addPhoto(photo));
+        await retryOnNetwork(() => h.store.addPhoto({ ...photo, hike_id: hikeId }));
       } catch (e) {
         failed.push(`${f.name} (${isNetworkError(e) ? 'connexion coupée' : e instanceof Error ? e.message : String(e)})`);
       }
@@ -70,13 +69,52 @@ export function Souvenirs() {
   };
 
   return (
-    <div className="page">
-      <h1>Souvenirs</h1>
-      <p className="hint">L’album de la famille. Les photos prises pendant une venue sont rangées ensemble.</p>
+    <>
       <input ref={input} type="file" accept="image/*" multiple hidden onChange={(e) => void add(e.target.files)} aria-label="Choisir des photos" />
       <button className="big" disabled={Boolean(progress)} onClick={() => input.current?.click()}>
         {progress ?? 'Ajouter des photos'}
       </button>
+    </>
+  );
+}
+
+function PhotoGrid({ photos, thumbs, query = '' }: { photos: Photo[]; thumbs: Record<string, string>; query?: string }) {
+  return (
+    <div className="photo-grid">
+      {photos.map((p) => (
+        <Link key={p.id} to={`/souvenir/${p.id}${query}`} className="photo-thumb" aria-label={p.caption || `Photo du ${fmtLong(p.taken_on)}`}>
+          {thumbs[p.id] ? <img src={thumbs[p.id]} alt="" loading="lazy" /> : <span className="photo-wait" />}
+        </Link>
+      ))}
+    </div>
+  );
+}
+
+/** On a hike's sheet, for members: its photos, and the button to add some. */
+export function HikePhotos({ hikeId }: { hikeId: string }) {
+  const h = useHouse();
+  const photos = hikePhotos(h.photos, hikeId);
+  const thumbs = usePhotoUrls(photos.map((p) => p.id), 'thumb');
+  return (
+    <section className="card stack">
+      <h2>Photos de la balade</h2>
+      {photos.length > 0 ? <PhotoGrid photos={photos} thumbs={thumbs} query={`?balade=${hikeId}`} />
+        : <p className="muted">Pas encore de photo de cette balade.</p>}
+      <AddPhotos hikeId={hikeId} />
+      <p className="hint">Elles vont aussi dans les Souvenirs. Seule la famille les voit, pas les invités.</p>
+    </section>
+  );
+}
+
+export function Souvenirs() {
+  const h = useHouse();
+  const groups = useGroups();
+  const thumbs = usePhotoUrls(h.photos.map((p) => p.id), 'thumb');
+  return (
+    <div className="page">
+      <h1>Souvenirs</h1>
+      <p className="hint">L’album de la famille. Les photos prises pendant une venue sont rangées ensemble.</p>
+      <AddPhotos />
       {groups.length === 0 && <p className="muted">Aucune photo pour l’instant. Ajoutez les vôtres !</p>}
       {groups.map((g) => {
         const { title, who } = groupTitle(h, g);
@@ -84,13 +122,7 @@ export function Souvenirs() {
           <section key={g.key} className="photo-group">
             <h2>{title}</h2>
             <p className="muted small">{who ? `${who} · ` : ''}{plural(g.photos.length, 'photo', 'photos')}</p>
-            <div className="photo-grid">
-              {g.photos.map((p) => (
-                <Link key={p.id} to={`/souvenir/${p.id}`} className="photo-thumb" aria-label={p.caption || `Photo du ${fmtLong(p.taken_on)}`}>
-                  {thumbs[p.id] ? <img src={thumbs[p.id]} alt="" loading="lazy" /> : <span className="photo-wait" />}
-                </Link>
-              ))}
-            </div>
+            <PhotoGrid photos={g.photos} thumbs={thumbs} />
           </section>
         );
       })}
@@ -103,7 +135,11 @@ export function PhotoView() {
   const nav = useNavigate();
   const { id } = useParams();
   const groups = useGroups();
-  const order = groups.flatMap((g) => g.photos);
+  // Opened from a hike, the arrows stay among that hike's photos.
+  const hikeId = useSearchParams()[0].get('balade');
+  const order = hikeId ? hikePhotos(h.photos, hikeId) : groups.flatMap((g) => g.photos);
+  const home = hikeId ? `/balades/${hikeId}` : '/souvenirs';
+  const go = (p: Photo | undefined) => p && nav(`/souvenir/${p.id}${hikeId ? `?balade=${hikeId}` : ''}`, { replace: true });
   const i = order.findIndex((p) => p.id === id);
   const photo: Photo | undefined = order[i];
   const group = groups.find((g) => g.photos.some((p) => p.id === id));
@@ -114,32 +150,33 @@ export function PhotoView() {
     return (
       <div className="page">
         <p>Cette photo n’existe plus.</p>
-        <Link to="/souvenirs">Revenir aux souvenirs</Link>
+        <Link to={home}>{hikeId ? 'Revenir à la balade' : 'Revenir aux souvenirs'}</Link>
       </div>
     );
   }
   const prev = order[i - 1];
   const next = order[i + 1];
   const editable = canEditPhoto(h.me, photo);
+  const hike = h.hikeNames.find((x) => x.id === photo.hike_id);
   const { title, who } = groupTitle(h, group);
 
   const remove = async () => {
     if (!await ask('Retirer cette photo de l’album ?', 'Retirer', true)) return;
-    if (await h.act(() => h.store.deletePhoto(photo))) nav('/souvenirs', { replace: true });
+    if (await h.act(() => h.store.deletePhoto(photo))) nav(home, { replace: true });
   };
 
   return (
     <div className="page photo-page">
       <div className="spread">
-        <Link to="/souvenirs">‹ Souvenirs</Link>
+        <Link to={home}>{hikeId ? '‹ La balade' : '‹ Souvenirs'}</Link>
         <span className="muted small">{i + 1} / {order.length}</span>
       </div>
       <div className="photo-full" style={{ aspectRatio: `${photo.width} / ${photo.height}` }}>
         {urls[photo.id] ? <img src={urls[photo.id]} alt={photo.caption} /> : <span className="photo-wait" />}
       </div>
       <div className="spread">
-        <button className="secondary" disabled={!prev} onClick={() => prev && nav(`/souvenir/${prev.id}`, { replace: true })}>‹ Plus récente</button>
-        <button className="secondary" disabled={!next} onClick={() => next && nav(`/souvenir/${next.id}`, { replace: true })}>Plus ancienne ›</button>
+        <button className="secondary" disabled={!prev} onClick={() => go(prev)}>‹ Plus récente</button>
+        <button className="secondary" disabled={!next} onClick={() => go(next)}>Plus ancienne ›</button>
       </div>
       {editing ? (
         <PhotoForm photo={photo} onDone={() => setEditing(false)} />
@@ -148,6 +185,7 @@ export function PhotoView() {
           {photo.caption && <p className="photo-caption">{photo.caption}</p>}
           <p>{fmtLong(photo.taken_on)}</p>
           <p className="muted small">{title}{who ? ` · ${who}` : ''}</p>
+          {hike && <p className="muted small">Balade : <Link to={`/balades/${hike.id}`}>{hike.name}</Link></p>}
           <p className="muted small">Ajoutée par {h.memberName(photo.created_by)}</p>
           {editable && (
             <div className="spread">
@@ -165,14 +203,23 @@ function PhotoForm({ photo, onDone }: { photo: Photo; onDone: () => void }) {
   const h = useHouse();
   const [caption, setCaption] = useState(photo.caption);
   const [day, setDay] = useState(photo.taken_on);
+  const [hikeId, setHikeId] = useState(photo.hike_id ?? '');
   const save = async (e: FormEvent) => {
     e.preventDefault();
-    if (await h.act(() => h.store.updatePhoto(photo.id, { caption: caption.trim(), taken_on: day || photo.taken_on }))) onDone();
+    if (await h.act(() => h.store.updatePhoto(photo.id, { caption: caption.trim(), taken_on: day || photo.taken_on, hike_id: hikeId || null }))) onDone();
   };
   return (
     <form className="card stack" onSubmit={save}>
       <Field label="Légende"><input value={caption} onChange={(e) => setCaption(e.target.value)} placeholder="Qui, quoi, où…" autoFocus /></Field>
       <Field label="Date de la photo"><input type="date" value={day} onChange={(e) => setDay(e.target.value)} required /></Field>
+      {h.hikeNames.length > 0 && (
+        <Field label="Balade (facultatif)">
+          <select value={hikeId} onChange={(e) => setHikeId(e.target.value)}>
+            <option value="">Aucune</option>
+            {h.hikeNames.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+          </select>
+        </Field>
+      )}
       <div className="spread">
         <button type="button" className="secondary" onClick={onDone}>Annuler</button>
         <button type="submit">Enregistrer</button>

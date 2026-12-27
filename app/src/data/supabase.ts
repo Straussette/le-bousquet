@@ -31,7 +31,7 @@ export class SupabaseStore implements Store {
   constructor(private db: SupabaseClient) {}
 
   async load(): Promise<HouseData> {
-    const [members, stays, keys, expenses, settlements, documents, charges, files, invites, guideSettings, guideItems, photos] = await Promise.all([
+    const [members, stays, keys, expenses, settlements, documents, charges, files, invites, guideSettings, guideItems, photos, hikeNames] = await Promise.all([
       this.db.from('members').select('id, display_name, role, email, user_id, color').order('created_at'),
       this.db.from('stays').select('*').order('arrival'),
       this.db.from('split_keys').select('*, shares:split_key_shares(member_id, weight)').order('created_at'),
@@ -44,6 +44,7 @@ export class SupabaseStore implements Store {
       this.db.from('guide_settings').select('intro, address, latitude, longitude, access, share_token').maybeSingle(),
       this.db.from('guide_items').select('*').order('position'),
       this.db.from('photos').select('*').order('taken_on', { ascending: false }),
+      this.db.from('hikes').select('id, name').order('position'),
     ]);
     const num = <T extends { weight: unknown }>(xs: T[]) => xs.map((x) => ({ ...x, weight: Number(x.weight) }));
     return {
@@ -61,6 +62,7 @@ export class SupabaseStore implements Store {
         items: check(guideItems) as GuideItem[],
       },
       photos: (check(photos) as Photo[]).map((p) => ({ ...p, size_bytes: Number(p.size_bytes) })),
+      hikeNames: check(hikeNames),
     } as HouseData;
   }
 
@@ -200,7 +202,7 @@ export class SupabaseStore implements Store {
       throw e;
     }
   }
-  async updatePhoto(id: string, changes: Pick<Photo, 'caption' | 'taken_on'>) {
+  async updatePhoto(id: string, changes: Pick<Photo, 'caption' | 'taken_on' | 'hike_id'>) {
     check(await this.db.from('photos').update(changes).eq('id', id));
   }
   async deletePhoto(p: Photo) {

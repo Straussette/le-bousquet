@@ -1,4 +1,4 @@
-import type { Hike, LatLon } from './types';
+import type { Hike, HikeMap, LatLon } from './types';
 
 const RAD = Math.PI / 180;
 const EARTH_M = 6_371_000;
@@ -39,6 +39,15 @@ export function formatDuration(min: number): string {
 export function whereAmI(point: LatLon, accuracy: number, hike: Hike): string {
   const d = distanceToLine(point, hike.track);
   return d <= Math.max(30, Math.min(accuracy, 100)) ? 'Vous êtes sur le chemin de la balade.' : `Vous êtes à ${formatDistance(d)} du chemin de la balade.`;
+}
+
+/** On a free walk: how far the known paths are, and the house as the crow flies. */
+export function freeWalk(point: LatLon, accuracy: number, data: HikeMap): string {
+  const d = Math.min(...[...data.hikes.map((h) => h.track), ...data.paths].map((line) => distanceToLine(point, line)));
+  const onPath = d <= Math.max(30, Math.min(accuracy, 100));
+  const path = onPath ? 'Vous êtes sur un chemin connu.' : `Le chemin connu le plus proche est à ${formatDistance(d)}.`;
+  const home = data.hikes[0] ? ` Le Bousquet est à ${formatDistance(distanceToLine(point, [data.hikes[0].track[0]]))} à vol d’oiseau.` : '';
+  return path + home;
 }
 
 const xml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
