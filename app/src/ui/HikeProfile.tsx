@@ -43,11 +43,11 @@ export function HikeProfile({ hike, spot, onSpot }: { hike: Hike; spot: number |
     <section className="card hike-profile">
       <h2>Montées et descentes</h2>
       <div className="profile-box">
-        <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Altitude de ${low} à ${high} m`}>
+        <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Altitude de ${Math.round(low)} à ${Math.round(high)} m`}>
           {[low, high].map((e) => (
             <g key={e}>
               <line x1={LEFT} x2={W - RIGHT} y1={y(e)} y2={y(e)} className="grid" />
-              <text x={LEFT - 5} y={y(e) + 4} textAnchor="end">{e} m</text>
+              <text x={LEFT - 5} y={y(e) + 4} textAnchor="end">{Math.round(e)} m</text>
             </g>
           ))}
           {parts.map(({ slope, points }, i) => (
