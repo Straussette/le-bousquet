@@ -24,3 +24,5 @@ export function demoHikes(): HikeMap {
   const paths = [...hikes.map((x) => x.track), loop(3.6, 0.006)].map((t) => t.map(([lat, lon]): [number, number] => [lat, lon]));
   return { hikes, paths };
 }
+
+export const demoHikeNames = () => demoHikes().hikes.map(({ id, name }) => ({ id, name }));

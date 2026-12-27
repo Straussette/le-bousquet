@@ -146,6 +146,7 @@ export interface Photo {
   size_bytes: number;
   created_by: string | null;
   created_at: string;
+  hike_id?: string | null; // the hike it was taken on, if any
 }
 
 export type LatLon = readonly [lat: number, lon: number];

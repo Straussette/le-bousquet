@@ -69,6 +69,12 @@ function readTiff(v: DataView, start: number, end: number): ISODate | null {
   }
 }
 
+/** Photos of one hike, newest first. */
+export function hikePhotos(photos: Photo[], hikeId: string): Photo[] {
+  return photos.filter((p) => p.hike_id === hikeId)
+    .sort((a, b) => b.taken_on.localeCompare(a.taken_on) || b.created_at.localeCompare(a.created_at));
+}
+
 export type PhotoGroup =
   | { kind: 'stay'; key: string; stays: Stay[]; photos: Photo[] }
   | { kind: 'month'; key: string; month: string; photos: Photo[] };

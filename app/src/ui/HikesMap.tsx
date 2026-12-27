@@ -68,11 +68,18 @@ export default function HikesMap({ data, selected, onSelect, showPaths, position
     return () => { layer.remove(); };
   }, [position]);
 
-  // Centre once per request (and on the first fix): the walker can then move the map freely.
+  // Zoom in once per request, then follow the walker until they move the map themselves.
   const centred = useRef(0);
+  const moved = useRef(false);
+  useEffect(() => { map.current!.on('dragstart', () => { moved.current = true; }); }, []);
   useEffect(() => {
-    if (!position || !follow || centred.current === follow) return;
+    if (!position || !follow) return;
+    if (centred.current === follow) {
+      if (!moved.current) map.current!.panTo([position.lat, position.lon]);
+      return;
+    }
     centred.current = follow;
+    moved.current = false;
     map.current!.setView([position.lat, position.lon], Math.max(map.current!.getZoom(), 15));
   }, [position, follow]);
 

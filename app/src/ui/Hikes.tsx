@@ -1,9 +1,10 @@
+import { useNavigate, useParams } from 'react-router-dom';
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Store } from '../data/store';
-import { formatDistance, formatDuration, gpxFileName, toGpx, whereAmI } from '../domain/hikes';
+import { formatDistance, formatDuration, freeWalk, gpxFileName, toGpx, whereAmI } from '../domain/hikes';
 import type { Hike, HikeMap } from '../domain/types';
 import { useHouse } from '../house';
-import { BackTitle } from './bits';
+import { HikePhotos } from './Souvenirs';
 
 const HikesMap = lazy(() => import('./HikesMap'));
 
@@ -74,15 +75,21 @@ function download(h: Hike) {
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
-export function HikesView({ data }: { data: HikeMap }) {
-  const [selected, setSelected] = useState<string | null>(null);
+/** In place of a hike's id: walking freely, with every known path. */
+const FREE = 'libre';
+
+interface Choice { selected: string | null; onSelect: (id: string | null) => void }
+
+function HikesView({ data, selected, onSelect, photos }: { data: HikeMap; photos?: (hikeId: string) => ReactNode } & Choice) {
   const [showPaths, setShowPaths] = useState(false);
   const me = usePosition();
   const top = useRef<HTMLDivElement>(null);
   const hike = data.hikes.find((h) => h.id === selected);
+  const free = selected === FREE;
 
   const choose = (id: string | null) => {
-    setSelected(id);
+    onSelect(id);
+    if (id === FREE) me.locate();
     top.current?.scrollIntoView({ block: 'start' });
   };
 
@@ -91,7 +98,7 @@ export function HikesView({ data }: { data: HikeMap }) {
     <>
       <div ref={top} className="hike-map-box">
         <Suspense fallback={<div className="hike-map" />}>
-          <HikesMap data={data} selected={selected} onSelect={choose} showPaths={showPaths} position={me.position} follow={me.follow} />
+          <HikesMap data={data} selected={hike?.id ?? null} onSelect={choose} showPaths={showPaths || free} position={me.position} follow={me.follow} />
         </Suspense>
       </div>
 
@@ -104,9 +111,10 @@ export function HikesView({ data }: { data: HikeMap }) {
         {me.state === 'failed' && <p className="error">Position introuvable pour l’instant. Dehors, à ciel ouvert, cela marche mieux.</p>}
         {me.state === 'on' && me.position && <p className="info">{hike
           ? whereAmI([me.position.lat, me.position.lon], me.position.accuracy, hike)
+          : free ? freeWalk([me.position.lat, me.position.lon], me.position.accuracy, data)
           : 'Vous êtes le point bleu.'} <span className="muted small block">Votre position reste sur votre téléphone.</span></p>}
       </div>
-      {data.paths.length > 0 && (
+      {data.paths.length > 0 && !free && (
         <label className="check"><input type="checkbox" checked={showPaths} onChange={(e) => setShowPaths(e.target.checked)} />
           <span>Montrer tous les chemins connus <span className="muted small block">En pointillés bruns : ceux que la famille a déjà pris plusieurs fois.</span></span></label>
       )}
@@ -128,8 +136,22 @@ export function HikesView({ data }: { data: HikeMap }) {
             <button className="big secondary" onClick={() => choose(null)}>Voir toutes les balades</button>
           </div>
         </section>
+      ) : free ? (
+        <section className="card stack">
+          <h2>Balade libre</h2>
+          <p>Partez où vous voulez : les traits de couleur sont les balades, les pointillés bruns les autres chemins connus de la famille.</p>
+          <p>La carte vous suit. Si vous la déplacez, touchez « Où suis-je ? » pour y revenir.</p>
+          <p className="hint">Gardez cette page ouverte, et prévoyez du réseau pour voir la carte.</p>
+          <button className="big secondary" onClick={() => choose(null)}>Voir toutes les balades</button>
+        </section>
       ) : (
         <ul className="plain hike-list">
+          <li>
+            <button className="card hike-card free-walk" onClick={() => choose(FREE)}>
+              <strong>Balade libre</strong>
+              <span>Votre position et tous les chemins connus, sans suivre une boucle</span>
+            </button>
+          </li>
           {data.hikes.map((h, i) => (
             <li key={h.id}>
               <button className="card hike-card" onClick={() => choose(h.id)}>
@@ -141,6 +163,7 @@ export function HikesView({ data }: { data: HikeMap }) {
           ))}
         </ul>
       )}
+      {hike && photos?.(hike.id)}
     </>
   );
 }
@@ -148,15 +171,29 @@ export function HikesView({ data }: { data: HikeMap }) {
 const Swatch = ({ color }: { color: string }) => <span className="hike-swatch" style={{ background: color }} aria-hidden />;
 
 /** Loading and failure, shared by the members' and the guests' pages. */
-export function HikesContent({ data }: { data: HikeMap | null | undefined }): ReactNode {
+function HikesContent({ data, ...rest }: { data: HikeMap | null | undefined; photos?: (hikeId: string) => ReactNode } & Choice): ReactNode {
   if (data === undefined) return <p>Chargement…</p>;
   if (data === null) return <p>Les balades n’ont pas pu être chargées. Vérifiez la connexion et réessayez.</p>;
-  return <><p className="hint">Toutes partent du Bousquet et y reviennent. Touchez une balade pour la voir seule.</p><HikesView data={data} /></>;
+  return <>{!rest.selected && <p className="hint">Toutes partent du Bousquet et y reviennent. Touchez une balade pour la voir seule.</p>}<HikesView data={data} {...rest} /></>;
 }
 
-/** Members' page. */
+/** For guests: no address of its own, no photos. */
+export function GuestHikes({ data }: { data: HikeMap | null | undefined }) {
+  const [selected, setSelected] = useState<string | null>(null);
+  return <HikesContent data={data} selected={selected} onSelect={setSelected} />;
+}
+
+/** Members' page: each hike has its address, so that one comes back to it from a photo. */
 export function HikesPage() {
   const h = useHouse();
+  const nav = useNavigate();
+  const { id } = useParams();
   const data = useHikes(h.store);
-  return <div className="page"><BackTitle>Balades</BackTitle><HikesContent data={data} /></div>;
+  return (
+    <div className="page">
+      <h1>Balades</h1>
+      <HikesContent data={data} selected={id ?? null} onSelect={(x) => nav(x ? `/balades/${x}` : '/balades')}
+        photos={(hikeId) => <HikePhotos hikeId={hikeId} />} />
+    </div>
+  );
 }

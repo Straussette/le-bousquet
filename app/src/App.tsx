@@ -65,7 +65,7 @@ function Shell() {
           <Route path="/souvenir/:id" element={<PhotoView />} />
           <Route path="/reglages" element={<Settings />} />
           <Route path="/livret" element={<GuideEditor />} />
-          <Route path="/balades" element={<HikesPage />} />
+          <Route path="/balades/:id?" element={<HikesPage />} />
           <Route path="/maison" element={<HouseInfo />} />
           <Route path="/rejoindre/:token" element={h.store.demo ? <DemoJoin /> : <Home />} />
           <Route path="*" element={<Home />} />
@@ -77,6 +77,7 @@ function Shell() {
         <NavLink to="/calendrier">Calendrier</NavLink>
         <NavLink to="/depenses">Dépenses</NavLink>
         <NavLink to="/comptes">Comptes</NavLink>
+        <NavLink to="/balades">Balades</NavLink>
         <NavLink to="/souvenirs">Souvenirs</NavLink>
       </nav>
     </HashRouter>

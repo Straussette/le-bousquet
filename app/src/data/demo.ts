@@ -1,7 +1,7 @@
 import { addDays, monthOf, todayISO } from '../domain/dates';
 import { addMonths } from '../domain/recurring';
 import type { ExpenseFile, GuideItem, GuideSettings, HikeMap, HouseDocument, Photo, PublicGuide, RecurringCharge, Role } from '../domain/types';
-import { demoHikes } from './demo-hikes';
+import { demoHikeNames, demoHikes } from './demo-hikes';
 import type { DocumentMeta, HouseData, New, NewPhoto, PhotoSize, Store } from './store';
 import { documentPath, newId, photoPath } from './store';
 
@@ -103,13 +103,14 @@ function baseSeed(): HouseData {
       demoPhoto('ph1', addDays(month, 3), 'claire', 'Premier feu de la saison'),
       demoPhoto('ph2', addDays(month, 8), 'lea', 'Partie de baby-foot au grenier'),
       demoPhoto('ph3', addDays(month, 11), 'lea', ''),
-      demoPhoto('ph4', addDays(month, -25), 'anne', 'Les gorges en automne'),
+      demoPhoto('ph4', addDays(month, -25), 'anne', 'Les gorges en automne', 'demo-2'),
     ],
+    hikeNames: demoHikeNames(),
   };
 }
 
-const demoPhoto = (id: string, taken_on: string, by: string, caption: string): Photo =>
-  ({ id, caption, taken_on, width: 1200, height: 900, size_bytes: 0, created_by: by, created_at: `${taken_on}T12:00:00Z` });
+const demoPhoto = (id: string, taken_on: string, by: string, caption: string, hike_id: string | null = null): Photo =>
+  ({ id, caption, taken_on, width: 1200, height: 900, size_bytes: 0, created_by: by, created_at: `${taken_on}T12:00:00Z`, hike_id });
 
 /** A drawn landscape standing in for the sample photos (no real picture in the repository). */
 function sampleImage(id: string): string {
@@ -169,6 +170,7 @@ export class DemoStore implements Store {
     this.data.invites ??= fresh.invites;
     this.data.guide ??= fresh.guide;
     this.data.photos ??= fresh.photos;
+    this.data.hikeNames = fresh.hikeNames;
     this.data.expenses = this.data.expenses.map((e) => ({ ...e, recurring_id: e.recurring_id ?? null, recurring_period: e.recurring_period ?? null }));
   }
 
@@ -319,7 +321,7 @@ export class DemoStore implements Store {
     this.data.photos = [...this.data.photos, { ...meta, id, size_bytes: photo.size + thumb.size, created_by: this.me(), created_at: new Date().toISOString() }];
     this.persist();
   }
-  async updatePhoto(id: string, changes: Pick<Photo, 'caption' | 'taken_on'>) {
+  async updatePhoto(id: string, changes: Pick<Photo, 'caption' | 'taken_on' | 'hike_id'>) {
     this.data.photos = this.data.photos.map((p) => (p.id === id ? { ...p, ...changes } : p));
     this.persist();
   }

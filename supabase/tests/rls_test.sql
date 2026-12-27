@@ -431,4 +431,18 @@ do $$ begin
 end $$;
 reset role;
 
+-- A photo can belong to a hike; removing the hike keeps the photo.
+set role authenticated;
+set request.jwt.claim.sub = '10000000-0000-0000-0000-00000000000b';
+insert into photos (id, taken_on, width, height, created_by, hike_id)
+select '80000000-0000-0000-0000-000000000009', '2026-07-03', 4, 3, '00000000-0000-0000-0000-00000000000b', id from hikes;
+do $$ begin
+  assert (select h.name from photos p join hikes h on h.id = p.hike_id where p.id = '80000000-0000-0000-0000-000000000009') = 'Le petit tour', 'Léa adds a photo to a hike';
+end $$;
+reset role;
+delete from hikes;
+do $$ begin
+  assert (select hike_id is null from photos where id = '80000000-0000-0000-0000-000000000009'), 'the photo outlives the hike';
+end $$;
+
 \echo 'RLS tests passed'

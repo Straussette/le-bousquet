@@ -145,7 +145,7 @@ input[type='checkbox'] { width: 24px; height: 24px; min-height: 0; accent-color:
   position: fixed; bottom: 0; left: 0; right: 0; display: flex; justify-content: space-around;
   background: var(--card); border-top: 1px solid var(--line); padding: 6px max(4px, env(safe-area-inset-right, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)) max(4px, env(safe-area-inset-left, 0px));
 }
-.tabs a { flex: 1; text-align: center; padding: 10px 2px; color: var(--muted); text-decoration: none; font-size: 0.82rem; border-radius: 10px; }
+.tabs a { flex: 1 1 auto; text-align: center; padding: 10px 1px; color: var(--muted); text-decoration: none; font-size: clamp(0.62rem, 3.6vw, 0.82rem); border-radius: 10px; }
 .tabs a.active { color: var(--accent); font-weight: 700; background: var(--accent-soft); }
 
 .demo-bar {
@@ -251,3 +251,4 @@ textarea { font: inherit; padding: 12px; border-radius: 10px; border: 1px solid 
 .hike-facts dt { color: var(--muted); font-size: 0.85rem; }
 .hike-facts dd { margin: 0; font-size: 1.25rem; font-weight: 600; }
 .hike-warning { background: var(--warn-bg); border-radius: 10px; padding: 10px 12px; margin: 14px 0 0; }
+.free-walk { border-left: 6px solid var(--accent); }
