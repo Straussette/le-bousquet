@@ -1,7 +1,7 @@
 import { useNavigate, useParams } from 'react-router-dom';
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Store } from '../data/store';
-import { formatDistance, formatDuration, freeWalk, gpxFileName, toGpx, whereAmI } from '../domain/hikes';
+import { formatDistance, formatDuration, freeWalk, gpxFileName, toGpx, trailMinutes, whereAmI } from '../domain/hikes';
 import type { Hike, HikeMap } from '../domain/types';
 import { useHouse } from '../house';
 import { HikePhotos } from './Souvenirs';
@@ -125,9 +125,11 @@ function HikesView({ data, selected, onSelect, photos }: { data: HikeMap; photos
           <dl className="hike-facts">
             <div><dt>Distance</dt><dd>{formatDistance(hike.distance_m)}</dd></div>
             <div><dt>À pied</dt><dd>{formatDuration(hike.duration_min)}</dd></div>
+            <div><dt>En trail</dt><dd>{formatDuration(trailMinutes(hike))}</dd></div>
             <div><dt>Montée</dt><dd>{hike.climb_m} m</dd></div>
             <div><dt>Chemins</dt><dd>{hike.path_percent} %</dd></div>
           </dl>
+          <p className="hint">En trail : temps estimé pour un coureur entraîné, sans les pauses.</p>
           {hike.warning && <p className="hike-warning"><strong>⚠️ Attention.</strong> {hike.warning}</p>}
           {hike.description && <p>{hike.description}</p>}
           <div className="actions">
@@ -156,7 +158,7 @@ function HikesView({ data, selected, onSelect, photos }: { data: HikeMap; photos
             <li key={h.id}>
               <button className="card hike-card" onClick={() => choose(h.id)}>
                 <strong><Swatch color={hikeColor(i)} />{h.name}</strong>
-                <span>{formatDistance(h.distance_m)} · {formatDuration(h.duration_min)} · montée {h.climb_m} m</span>
+                <span>{formatDistance(h.distance_m)} · {formatDuration(h.duration_min)} à pied, {formatDuration(trailMinutes(h))} en trail · montée {h.climb_m} m</span>
                 {h.warning && <span className="small">⚠️ À lire avant de partir</span>}
               </button>
             </li>

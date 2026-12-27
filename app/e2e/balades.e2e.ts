@@ -24,6 +24,7 @@ test('hikes: list, one hike, its file, all paths', async ({ page }) => {
   await expect(page.locator('path.hike-line')).toHaveCount(1);
   await expect(page.getByText('5,8 km')).toBeVisible();
   await expect(page.getByText('1 h 45')).toBeVisible();
+  await expect(page.locator('.hike-facts')).toContainText('En trail35 min');
   const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Télécharger le tracé' }).click()]);
   expect(file.suggestedFilename()).toBe('le-tour-du-lac-exemple.gpx');
   expect(await readFile(await file.path(), 'utf8')).toContain('<trkpt ');

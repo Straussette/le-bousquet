@@ -69,18 +69,19 @@ export default function HikesMap({ data, selected, onSelect, showPaths, position
   }, [position]);
 
   // Zoom in once per request, then follow the walker until they move the map themselves.
+  // No animation: the end of a zoom animation would undo a move made meanwhile.
   const centred = useRef(0);
   const moved = useRef(false);
   useEffect(() => { map.current!.on('dragstart', () => { moved.current = true; }); }, []);
   useEffect(() => {
     if (!position || !follow) return;
     if (centred.current === follow) {
-      if (!moved.current) map.current!.panTo([position.lat, position.lon]);
+      if (!moved.current) map.current!.panTo([position.lat, position.lon], { animate: false });
       return;
     }
     centred.current = follow;
     moved.current = false;
-    map.current!.setView([position.lat, position.lon], Math.max(map.current!.getZoom(), 15));
+    map.current!.setView([position.lat, position.lon], Math.max(map.current!.getZoom(), 15), { animate: false });
   }, [position, follow]);
 
   return <div ref={box} className="hike-map" role="region" aria-label="Carte des balades" />;
