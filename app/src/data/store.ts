@@ -1,4 +1,4 @@
-import type { Expense, ExpenseFile, GuideItem, GuideSettings, HikeMap, HouseDocument, Invite, Photo, PublicGuide, Member, RecurringCharge, Role, Settlement, SplitKey, Stay } from '../domain/types';
+import type { Expense, ExpenseFile, GuideItem, GuideSettings, HikeMap, HouseDocument, Invite, Photo, PhotoComment, PublicGuide, Member, RecurringCharge, Role, Settlement, SplitKey, Stay } from '../domain/types';
 
 export interface HouseData {
   members: Member[];
@@ -13,6 +13,8 @@ export interface HouseData {
   invites: Invite[];
   guide: { settings: GuideSettings; items: GuideItem[] };
   photos: Photo[];
+  /** Oldest first. */
+  photoComments: PhotoComment[];
   /** Names only: the tracks are loaded by the hikes page. */
   hikeNames: { id: string; name: string }[];
 }
@@ -59,6 +61,8 @@ export interface Store {
   addPhoto(p: NewPhoto): Promise<void>;
   updatePhoto(id: string, changes: Pick<Photo, 'caption' | 'taken_on' | 'hike_id'>): Promise<void>;
   deletePhoto(p: Photo): Promise<void>;
+  addPhotoComment(photoId: string, body: string): Promise<void>;
+  deletePhotoComment(id: string): Promise<void>;
   /** Short-lived links to show photos, by photo id. */
   photoUrls(ids: string[], size: PhotoSize): Promise<Record<string, string>>;
 }

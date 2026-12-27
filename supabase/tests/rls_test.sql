@@ -416,12 +416,51 @@ do $$ begin
   assert (select count(*) from photos) = 2, 'Léa removed no photo of Anne';
   assert (select count(*) from storage.objects where bucket_id = 'photos') = 3, 'Léa removed no file of Anne';
 end $$;
+-- Comments: every member comments any photo; each removes their own, managers any.
+insert into photo_comments (id, photo_id, member_id, body) values
+  ('81000000-0000-0000-0000-000000000001', '80000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-00000000000b', 'Quelle belle lumière');
+do $$ begin
+  begin
+    insert into photo_comments (photo_id, member_id, body) values ('80000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-00000000000a', 'Faux');
+    raise exception 'Léa must not comment in Anne''s name';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    insert into photo_comments (photo_id, member_id, body) values ('80000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-00000000000b', '   ');
+    raise exception 'an empty comment is refused';
+  exception when check_violation then null;
+  end;
+  begin
+    update photo_comments set body = 'Modifié';
+    raise exception 'comments cannot be edited';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+set request.jwt.claim.sub = '10000000-0000-0000-0000-00000000000a';
+insert into photo_comments (id, photo_id, member_id, body) values
+  ('81000000-0000-0000-0000-000000000002', '80000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-00000000000a', 'Merci !'),
+  ('81000000-0000-0000-0000-000000000003', '80000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-00000000000a', 'Sur la photo de Léa');
+set request.jwt.claim.sub = '10000000-0000-0000-0000-00000000000b';
+delete from photo_comments where id = '81000000-0000-0000-0000-000000000002';
+do $$ begin
+  assert (select count(*) from photo_comments) = 3, 'Léa sees every comment and cannot remove Anne''s';
+end $$;
+delete from photo_comments where id = '81000000-0000-0000-0000-000000000001';
+do $$ begin
+  assert (select count(*) from photo_comments) = 2, 'Léa removes her own comment';
+end $$;
+set request.jwt.claim.sub = '10000000-0000-0000-0000-00000000000f';
+do $$ begin
+  assert (select count(*) from photo_comments) = 0, 'stranger sees no comments';
+end $$;
+set request.jwt.claim.sub = '10000000-0000-0000-0000-00000000000b';
 -- A manager can remove anyone's photo.
 set request.jwt.claim.sub = '10000000-0000-0000-0000-00000000000a';
 delete from storage.objects where name like '80000000-0000-0000-0000-000000000001/%';
 delete from photos where id = '80000000-0000-0000-0000-000000000001';
 do $$ begin
   assert (select count(*) from photos) = 1, 'Anne removed Léa''s photo';
+  assert (select count(*) from photo_comments) = 1, 'its comments went with it';
   assert (select count(*) from storage.objects where bucket_id = 'photos') = 1, 'and its files';
 end $$;
 -- A stranger sees no photo.

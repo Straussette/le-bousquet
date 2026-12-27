@@ -149,6 +149,15 @@ export interface Photo {
   hike_id?: string | null; // the hike it was taken on, if any
 }
 
+/** A member's comment under a photo of the album. No editing: removed and written again. */
+export interface PhotoComment {
+  id: string;
+  photo_id: string;
+  member_id: string | null;
+  body: string;
+  created_at: string;
+}
+
 export type LatLon = readonly [lat: number, lon: number];
 
 /** A loop from the house. The track holds [latitude, longitude, elevation in metres]. */
