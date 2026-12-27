@@ -105,6 +105,10 @@ function baseSeed(): HouseData {
       demoPhoto('ph3', addDays(month, 11), 'lea', ''),
       demoPhoto('ph4', addDays(month, -25), 'anne', 'Les gorges en automne', 'demo-2'),
     ],
+    photoComments: [
+      { id: 'pc1', photo_id: 'ph1', member_id: 'lea', body: 'On s’est bien réchauffés ce soir-là !', created_at: `${addDays(month, 3)}T20:00:00Z` },
+      { id: 'pc2', photo_id: 'ph1', member_id: 'claire', body: 'Il faudra rentrer du bois pour la prochaine fois.', created_at: `${addDays(month, 4)}T09:00:00Z` },
+    ],
     hikeNames: demoHikeNames(),
   };
 }
@@ -170,6 +174,7 @@ export class DemoStore implements Store {
     this.data.invites ??= fresh.invites;
     this.data.guide ??= fresh.guide;
     this.data.photos ??= fresh.photos;
+    this.data.photoComments ??= fresh.photoComments;
     this.data.hikeNames = fresh.hikeNames;
     this.data.expenses = this.data.expenses.map((e) => ({ ...e, recurring_id: e.recurring_id ?? null, recurring_period: e.recurring_period ?? null }));
   }
@@ -329,6 +334,15 @@ export class DemoStore implements Store {
     demoFiles.delete(photoPath(p.id, 'photo'));
     demoFiles.delete(photoPath(p.id, 'thumb'));
     this.data.photos = this.data.photos.filter((x) => x.id !== p.id);
+    this.data.photoComments = this.data.photoComments.filter((c) => c.photo_id !== p.id);
+    this.persist();
+  }
+  async addPhotoComment(photoId: string, body: string) {
+    this.data.photoComments = [...this.data.photoComments, { id: newId(), photo_id: photoId, member_id: this.me(), body, created_at: new Date().toISOString() }];
+    this.persist();
+  }
+  async deletePhotoComment(id: string) {
+    this.data.photoComments = this.data.photoComments.filter((c) => c.id !== id);
     this.persist();
   }
   async photoUrls(ids: string[], size: PhotoSize) {

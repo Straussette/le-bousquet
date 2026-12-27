@@ -56,3 +56,37 @@ test('the photo album: upload, shrink, caption, remove', async ({ page }) => {
   await expect(page.locator('.photo-thumb')).toHaveCount(5);
   await expectNoOverflow(page);
 });
+
+test('comments under a photo: write, read on the thumbnail, remove', async ({ page }) => {
+  await openAs(page, 'lea');
+  await page.goto('/#/souvenir/ph1');
+  const comments = page.getByRole('region', { name: 'Commentaires' });
+  await expect(comments.getByRole('heading', { name: '2 commentaires' })).toBeVisible();
+  await expect(comments.getByText('On s’est bien réchauffés ce soir-là !')).toBeVisible();
+  // Léa removes only her own comments.
+  await expect(comments.getByRole('button', { name: 'Retirer' })).toHaveCount(1);
+
+  await expect(comments.getByRole('button', { name: 'Envoyer' })).toBeDisabled();
+  await comments.getByLabel('Votre commentaire').fill('Et le gâteau de papi\naprès le feu');
+  await comments.getByRole('button', { name: 'Envoyer' }).click();
+  await expect(comments.getByRole('heading', { name: '3 commentaires' })).toBeVisible();
+  await expect(comments.getByText('après le feu')).toBeVisible();
+  await expect(comments.getByLabel('Votre commentaire')).toHaveValue('');
+
+  await page.goto('/#/souvenirs');
+  await expect(page.getByRole('link', { name: 'Premier feu de la saison, 3 commentaires' })).toBeVisible();
+  await expect(page.locator('.photo-count', { hasText: '3' })).toBeVisible();
+
+  // A manager removes anyone's comment.
+  await switchTo(page, 'anne');
+  await page.goto('/#/souvenir/ph1');
+  await expect(comments.getByRole('button', { name: 'Retirer' })).toHaveCount(3);
+  await comments.getByRole('button', { name: 'Retirer' }).first().click();
+  await page.locator('.dialog').getByRole('button', { name: 'Retirer' }).click();
+  await expect(comments.getByRole('heading', { name: '2 commentaires' })).toBeVisible();
+  await expect(comments.getByText('On s’est bien réchauffés ce soir-là !')).toHaveCount(0);
+
+  await page.goto('/#/souvenir/ph3');
+  await expect(comments.getByText('Pas encore de commentaire.')).toBeVisible();
+  await expectNoOverflow(page);
+});

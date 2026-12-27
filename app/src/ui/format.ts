@@ -8,6 +8,9 @@ const short = opts({ weekday: 'short', day: 'numeric', month: 'short' });
 const long = opts({ day: 'numeric', month: 'long', year: 'numeric' });
 const monthYear = opts({ month: 'long', year: 'numeric' });
 
+const stamp = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+/** « 3 juin à 20:15 », in the reader's own time zone. */
+export const fmtStamp = (iso: string) => stamp.format(new Date(iso));
 export const fmtShort = (d: ISODate) => short.format(at(d));
 export const fmtLong = (d: ISODate) => long.format(at(d));
 export const fmtMonth = (d: ISODate) => {

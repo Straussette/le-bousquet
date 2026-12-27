@@ -4,10 +4,10 @@ import { blockSpan, groupPhotos, hikePhotos, type PhotoGroup } from '../domain/p
 import { isNetworkError, retryOnNetwork } from '../domain/retry';
 import type { Photo } from '../domain/types';
 import type { PhotoSize } from '../data/store';
-import { canEditPhoto, useHouse } from '../house';
+import { canEditPhoto, canRemoveComment, useHouse } from '../house';
 import { Field } from './bits';
 import { ask, tell } from './dialog';
-import { dayRange, fmtLong, fmtMonth, plural } from './format';
+import { dayRange, fmtLong, fmtMonth, fmtStamp, plural } from './format';
 import { preparePhoto } from './photo-file';
 
 /** Links to show photos; fetched again when the list of photos changes. */
@@ -79,13 +79,24 @@ export function AddPhotos({ hikeId = null }: { hikeId?: string | null }) {
 }
 
 function PhotoGrid({ photos, thumbs, query = '' }: { photos: Photo[]; thumbs: Record<string, string>; query?: string }) {
+  const h = useHouse();
+  const counts = useMemo(() => {
+    const n = new Map<string, number>();
+    for (const c of h.photoComments) n.set(c.photo_id, (n.get(c.photo_id) ?? 0) + 1);
+    return n;
+  }, [h.photoComments]);
   return (
     <div className="photo-grid">
-      {photos.map((p) => (
-        <Link key={p.id} to={`/souvenir/${p.id}${query}`} className="photo-thumb" aria-label={p.caption || `Photo du ${fmtLong(p.taken_on)}`}>
-          {thumbs[p.id] ? <img src={thumbs[p.id]} alt="" loading="lazy" /> : <span className="photo-wait" />}
-        </Link>
-      ))}
+      {photos.map((p) => {
+        const n = counts.get(p.id) ?? 0;
+        const label = (p.caption || `Photo du ${fmtLong(p.taken_on)}`) + (n ? `, ${plural(n, 'commentaire', 'commentaires')}` : '');
+        return (
+          <Link key={p.id} to={`/souvenir/${p.id}${query}`} className="photo-thumb" aria-label={label}>
+            {thumbs[p.id] ? <img src={thumbs[p.id]} alt="" loading="lazy" /> : <span className="photo-wait" />}
+            {n > 0 && <span className="photo-count" aria-hidden="true">💬 {n}</span>}
+          </Link>
+        );
+      })}
     </div>
   );
 }
@@ -195,7 +206,48 @@ export function PhotoView() {
           )}
         </div>
       )}
+      <Comments photoId={photo.id} />
     </div>
+  );
+}
+
+/** What the family says about a photo: oldest first, then a box to add one. */
+function Comments({ photoId }: { photoId: string }) {
+  const h = useHouse();
+  const comments = h.photoComments.filter((c) => c.photo_id === photoId);
+  const [text, setText] = useState('');
+  const [sending, setSending] = useState(false);
+  const send = async (e: FormEvent) => {
+    e.preventDefault();
+    const body = text.trim();
+    if (!body) return;
+    setSending(true);
+    if (await h.act(() => h.store.addPhotoComment(photoId, body))) setText('');
+    setSending(false);
+  };
+  const remove = async (id: string) => {
+    if (await ask('Retirer ce commentaire ?', 'Retirer', true)) await h.act(() => h.store.deletePhotoComment(id));
+  };
+  return (
+    <section className="card stack" aria-label="Commentaires">
+      <h2>{comments.length ? plural(comments.length, 'commentaire', 'commentaires') : 'Commentaires'}</h2>
+      {comments.length === 0 && <p className="muted">Pas encore de commentaire. Soyez le premier !</p>}
+      {comments.map((c) => (
+        <div key={c.id} className="comment">
+          <p className="comment-head"><strong>{h.memberName(c.member_id)}</strong> <span className="muted small">{fmtStamp(c.created_at)}</span></p>
+          <p className="comment-body">{c.body}</p>
+          {canRemoveComment(h.me, c) && (
+            <button className="link small" onClick={() => void remove(c.id)}>Retirer</button>
+          )}
+        </div>
+      ))}
+      <form className="stack" onSubmit={send}>
+        <Field label="Votre commentaire">
+          <textarea value={text} onChange={(e) => setText(e.target.value)} rows={2} maxLength={2000} placeholder="Un souvenir, une anecdote…" />
+        </Field>
+        <button type="submit" disabled={sending || !text.trim()}>{sending ? 'Envoi…' : 'Envoyer'}</button>
+      </form>
+    </section>
   );
 }
 

@@ -137,7 +137,8 @@ Une page pour les amis invités, qui n'ont pas de compte : le plan, les infos pr
 - Album trié de la plus récente à la plus ancienne. Les photos prises pendant une venue de la famille (de l'arrivée au jour du départ inclus) sont regroupées sous cette venue (« Du 12 au 20 juillet 2027 · Anne, Léa ») ; les autres, par mois. Les locations ne servent pas de regroupement.
 - Un appui ouvre la photo en grand, avec sa légende, sa date, qui l'a ajoutée, et des flèches vers la précédente et la suivante.
 - Chacun modifie ou retire ses propres photos ; les gestionnaires peuvent tout modifier ou retirer.
-- Fichiers : bucket privé `photos`, chemins `<id de la photo>/photo.jpg` et `<id de la photo>/thumb.jpg` ; le premier dossier sert aux règles d'accès.
+- Commentaires : sous chaque photo, la famille écrit des commentaires (nom, date et heure, du plus ancien au plus récent). Leur nombre s'affiche sur la vignette (« 💬 2 »). Pas de modification : on retire son commentaire et on le réécrit. Chacun retire les siens ; les gestionnaires peuvent tout retirer. Les commentaires partent avec la photo. Les invités du livret ne les voient pas.
+- Fichiers : bucket privé `photos`, chemins `<id de la photo>/photo.jpg` et `<id de la photo>/thumb.jpg` ; le premier dossier sert aux règles d'accès. Commentaires : table `photo_comments`.
 
 ## Balades
 

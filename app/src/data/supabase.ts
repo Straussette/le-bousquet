@@ -31,7 +31,7 @@ export class SupabaseStore implements Store {
   constructor(private db: SupabaseClient) {}
 
   async load(): Promise<HouseData> {
-    const [members, stays, keys, expenses, settlements, documents, charges, files, invites, guideSettings, guideItems, photos, hikeNames] = await Promise.all([
+    const [members, stays, keys, expenses, settlements, documents, charges, files, invites, guideSettings, guideItems, photos, photoComments, hikeNames] = await Promise.all([
       this.db.from('members').select('id, display_name, role, email, user_id, color').order('created_at'),
       this.db.from('stays').select('*').order('arrival'),
       this.db.from('split_keys').select('*, shares:split_key_shares(member_id, weight)').order('created_at'),
@@ -44,6 +44,7 @@ export class SupabaseStore implements Store {
       this.db.from('guide_settings').select('intro, address, latitude, longitude, access, share_token').maybeSingle(),
       this.db.from('guide_items').select('*').order('position'),
       this.db.from('photos').select('*').order('taken_on', { ascending: false }),
+      this.db.from('photo_comments').select('*').order('created_at'),
       this.db.from('hikes').select('id, name').order('position'),
     ]);
     const num = <T extends { weight: unknown }>(xs: T[]) => xs.map((x) => ({ ...x, weight: Number(x.weight) }));
@@ -62,6 +63,7 @@ export class SupabaseStore implements Store {
         items: check(guideItems) as GuideItem[],
       },
       photos: (check(photos) as Photo[]).map((p) => ({ ...p, size_bytes: Number(p.size_bytes) })),
+      photoComments: check(photoComments),
       hikeNames: check(hikeNames),
     } as HouseData;
   }
@@ -208,6 +210,12 @@ export class SupabaseStore implements Store {
   async deletePhoto(p: Photo) {
     check(await this.db.storage.from('photos').remove([photoPath(p.id, 'photo'), photoPath(p.id, 'thumb')]));
     check(await this.db.from('photos').delete().eq('id', p.id));
+  }
+  async addPhotoComment(photoId: string, body: string) {
+    check(await this.db.from('photo_comments').insert({ photo_id: photoId, body, member_id: await this.myMemberId() }));
+  }
+  async deletePhotoComment(id: string) {
+    check(await this.db.from('photo_comments').delete().eq('id', id));
   }
   async photoUrls(ids: string[], size: PhotoSize) {
     if (!ids.length) return {};

@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import type { Expense, Member, Photo, Settlement, Stay } from './domain/types';
+import type { Expense, Member, Photo, PhotoComment, Settlement, Stay } from './domain/types';
 import type { HouseData, Store } from './data/store';
 import { tell } from './ui/dialog';
 
@@ -76,4 +76,5 @@ export function HouseProvider({ store, meId, children }: { store: Store; meId: s
 export const canEditStay = (me: Member, s: Pick<Stay, 'member_id' | 'kind'>) => me.role === 'gestionnaire' || (s.member_id === me.id && s.kind !== 'location');
 export const canEditExpense = (me: Member, e: Pick<Expense, 'created_by'>) => me.role === 'gestionnaire' || e.created_by === me.id;
 export const canRecordSettlement = (me: Member, s: Pick<Settlement, 'from_member'>) => me.role === 'gestionnaire' || s.from_member === me.id;
+export const canRemoveComment = (me: Member, c: Pick<PhotoComment, 'member_id'>) => me.role === 'gestionnaire' || c.member_id === me.id;
 export const canEditPhoto = (me: Member, p: Pick<Photo, 'created_by'>) => me.role === 'gestionnaire' || p.created_by === me.id;
